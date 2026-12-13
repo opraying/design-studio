@@ -8,7 +8,8 @@ if [[ -z "${MOON_HOME:-}" && -d "${local_moon_home}" ]]; then
   export MOON_HOME="${local_moon_home}"
 fi
 unset MOON_REGISTRY_API MOONCAKES_REGISTRY
+export MOON_WORK=off
 
-moon build --release --target js web
-cp _build/js/release/build/web/web.js web/studio-web.js
-echo "Built web/studio-web.js ($(wc -c < web/studio-web.js) bytes)"
+moon build --release --target js cmd/Web
+cp _build/js/release/build/cmd/Web/Web.js cmd/Web/studio-web.js
+echo "Built cmd/Web/studio-web.js ($(wc -c < cmd/Web/studio-web.js) bytes)"

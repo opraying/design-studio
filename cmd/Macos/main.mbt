@@ -2,6 +2,7 @@
 /// Native macOS AppKit runner for Design System Studio (`UiAppKit` + `UiNative` + `UiKit`).
 /// Supports `--preset <id>`, `--tab <scales|gallery|showcase>`, `--showcase <agent|dashboard>`,
 /// `--scroll-y <px>`, `--sidebar-scroll-y <px>`, `--screenshot <png>`,
+/// `--devtools-ws <port>`, `--devtools-ws-host <host>` (default `0.0.0.0`),
 /// and `--smoke` / `--smoke-test` for headless CI & visual QA verification.
 
 ///|
@@ -627,7 +628,7 @@ fn schedule_automation(
           surface.node_by_testid("studio-toast") is Some(_),
           "header-export-btn did not activate scales + toast",
         )
-        println("mbt-design-studio macos smoke: PASS")
+        println("design-studio macos smoke: PASS")
       }
       match screenshot_path {
         Some(png_path) => {
@@ -660,6 +661,25 @@ fn schedule_automation(
 }
 
 ///|
+fn parse_ws_port_arg(raw : String) -> Int32? {
+  if raw.length() == 0 {
+    return None
+  }
+  let mut acc = 0
+  for i = 0; i < raw.length(); i = i + 1 {
+    let cu = raw[i].to_int()
+    if cu < 48 || cu > 57 {
+      return None
+    }
+    acc = acc * 10 + (cu - 48)
+    if acc > 65535 {
+      return Some(65535)
+    }
+  }
+  Some(acc)
+}
+
+///|
 fn main {
   // Web parity: CSS `-webkit-font-smoothing: antialiased` (must precede NSApp init).
   @UiAppKit.set_text_font_smoothing(false)
@@ -671,6 +691,8 @@ fn main {
   let mut screenshot_path : String? = None
   let mut scroll_y : Double? = None
   let mut sidebar_scroll_y : Double? = None
+  let mut devtools_ws_port : Int32? = None
+  let mut devtools_ws_host = "0.0.0.0"
   let mut i = 1
   while i < args.length() {
     match args[i] {
@@ -704,6 +726,16 @@ fn main {
         if i + 1 < args.length() {
           i += 1
           sidebar_scroll_y = parse_scroll_double(args[i])
+        }
+      "--devtools-ws" =>
+        if i + 1 < args.length() {
+          i += 1
+          devtools_ws_port = parse_ws_port_arg(args[i])
+        }
+      "--devtools-ws-host" =>
+        if i + 1 < args.length() {
+          i += 1
+          devtools_ws_host = args[i]
         }
       _ => ()
     }
@@ -759,6 +791,35 @@ fn main {
   let canvas_cache = @StudioApp.CanvasSyncCache::new()
   @StudioApp.sync_studio_canvases(root.session(), root.model(), canvas_cache)
   let sheet_dirty = Ref(true)
+  let live_ws : Ref[LiveDesignStudioDevtools?] = Ref(None)
+  match devtools_ws_port {
+    Some(port) =>
+      match
+        LiveDesignStudioDevtools::start(
+          surface,
+          root.session(),
+          port,
+          host=devtools_ws_host,
+          on_env=fn(env) {
+            if env.color_scheme == "dark" {
+              root.send(@StudioApp.SetPreviewDark(true))
+              sheet_dirty.val = true
+            } else if env.color_scheme == "light" {
+              root.send(@StudioApp.SetPreviewDark(false))
+              sheet_dirty.val = true
+            }
+          },
+        ) {
+        Ok(ws) => {
+          println(
+            "DESIGN_STUDIO_DEVTOOLS_WS: \{devtools_ws_host}:\{ws.bound_port()}",
+          )
+          live_ws.val = Some(ws)
+        }
+        Err(e) => abort("DESIGN STUDIO --devtools-ws FAILED: " + e)
+      }
+    None => ()
+  }
   let canvas_unsub = root
     .session()
     .add_after_flush_hook(fn() {
@@ -768,6 +829,10 @@ fn main {
         root.model(),
         canvas_cache,
       )
+      match live_ws.val {
+        Some(ws) => ws.on_flush()
+        None => ()
+      }
     })
   let menu_subs = @UiAppKit.setup_standard_menus(
     app,
@@ -777,6 +842,13 @@ fn main {
   let app_del = @AppKit.app_delegate(
     should_terminate_after_last_window_closed=fn(_) { true },
     on_will_terminate=fn(_) {
+      match live_ws.val {
+        Some(ws) => {
+          ws.close()
+          live_ws.val = None
+        }
+        None => ()
+      }
       root.dispose()
       surface.close()
     },
@@ -813,6 +885,20 @@ fn main {
       },
     ),
   )
+  if live_ws.val is Some(_) {
+    timers.push(
+      @Foundation.NSTimer::scheduled_timer_with_time_interval_repeats(
+        0.02,
+        true,
+        block=fn(_t) {
+          match live_ws.val {
+            Some(ws) => ws.poll()
+            None => ()
+          }
+        },
+      ),
+    )
+  }
   if smoke || screenshot_path is Some(_) {
     schedule_automation(
       app, surface, root, smoke, screenshot_path, scroll_y, sidebar_scroll_y, sheet_dirty,

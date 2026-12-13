@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "opraying/design-studio/macos"
+package "opraying/design-studio/cmd/Macos"
 
 // Values
 

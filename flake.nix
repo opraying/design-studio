@@ -1,5 +1,5 @@
 {
-  description = "mbt-design-studio — cross-platform design system studio (native + js)";
+  description = "design-studio — cross-platform design system studio (native + js)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/ef34387ddd751e1ab8857adf4676492d32eb24ec";
@@ -40,7 +40,7 @@
               moonbitToolchain
             ];
             shellHook = ''
-              echo "mbt-fabric: moon=$(command -v moon || echo missing) node=$(command -v node || echo missing)"
+              echo "design-studio: moon=$(command -v moon || echo missing) node=$(command -v node || echo missing)"
             '';
           };
         }

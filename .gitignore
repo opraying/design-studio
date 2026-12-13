@@ -7,5 +7,5 @@ vendor/
 .direnv/
 .DS_Store
 *.log
-web/studio-web.js
+cmd/Web/studio-web.js
 ColorStudio/studio.mjs

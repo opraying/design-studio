@@ -6,6 +6,8 @@ import {
   "opraying/objc2/AppKit",
   "opraying/objc2/QuartzCore",
   "opraying/tailwind/Tailwind",
+  "opraying/devtools/Devtools" @devtools,
+  "opraying/fabric/Fabric",
   "opraying/design-studio/StudioCore",
   "opraying/ui-host/UiHost",
   "opraying/ui-native/UiNative",
@@ -15,9 +17,7 @@ import {
 }
 
 import {
-  "opraying/devtools/Devtools" @devtools,
   "opraying/devtools/Rpc" @rpc,
-  "opraying/fabric/Fabric",
   "opraying/ui-host/HostAppKit",
   "opraying/ui-host/HostTesting",
 } for "wbtest"

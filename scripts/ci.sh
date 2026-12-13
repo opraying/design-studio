@@ -8,6 +8,7 @@ if [[ -z "${MOON_HOME:-}" && -d "${local_moon_home}" ]]; then
   export MOON_HOME="${local_moon_home}"
 fi
 unset MOON_REGISTRY_API MOONCAKES_REGISTRY
+export MOON_WORK=off
 
 echo "==> 1. Format check (scripts/check-fmt.sh)"
 ./scripts/check-fmt.sh
@@ -25,8 +26,8 @@ echo "==> 5. Web DOM bundle (scripts/build-web.sh)"
 ./scripts/build-web.sh
 
 if [[ "$(uname -s)" == "Darwin" ]]; then
-  echo "==> 6. macOS native binary build (moon build --target native macos)"
-  moon build --target native macos
+  echo "==> 6. macOS native binary build (moon build --target native cmd/Macos)"
+  moon build --target native cmd/Macos
 fi
 
 echo "CI passed!"

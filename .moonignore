@@ -15,4 +15,4 @@
 /scripts/
 /flake.nix
 /flake.lock
-/web/studio-web.js
+/cmd/Web/studio-web.js

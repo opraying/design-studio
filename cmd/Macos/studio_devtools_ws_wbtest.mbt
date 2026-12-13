@@ -6,91 +6,7 @@
 /// frame bytes), and `Diagnostics(ExportMetrics)` over loopback `127.0.0.1` WS.
 
 ///|
-priv struct AppKitServeFrameSource {
-  surface : @UiAppKit.AppKitSurface
-  mut seq : UInt64
-}
-
-///|
-fn AppKitServeFrameSource::new(
-  surface : @UiAppKit.AppKitSurface,
-) -> AppKitServeFrameSource {
-  { surface, seq: 0UL, }
-}
-
-///|
-impl @devtools.ServeFrameSource for AppKitServeFrameSource with fn present(self) {
-  self.seq = self.seq + 1UL
-  self.seq
-}
-
-///|
-impl @devtools.ServeFrameSource for AppKitServeFrameSource with fn capture(
-  self,
-  _target,
-  format,
-) {
-  let content = if self.surface.is_headless() {
-    self.surface.root_nsview()
-  } else {
-    match self.surface.window().content_view() {
-      Some(cv) => cv
-      None => self.surface.root_nsview()
-    }
-  }
-  content.layout_subtree_if_needed()
-  let bounds = content.bounds()
-  if bounds.size.width <= 0.0 || bounds.size.height <= 0.0 {
-    return Err("empty AppKit content bounds")
-  }
-  guard content.bitmap_image_rep_for_caching_display_in_rect(bounds)
-    is Some(rep) else {
-    return Err("bitmap_image_rep_for_caching_display_in_rect failed")
-  }
-  content.cache_display_in_rect(bounds, to_bitmap_image_rep=rep)
-  let seq = if self.seq == 0UL { 1UL } else { self.seq }
-  if format == "rgba" {
-    match rep.to_rgba_bytes() {
-      Some((px_w, px_h, rgba)) => {
-        let scale = if bounds.size.width > 0.0 {
-          px_w.to_double() / bounds.size.width
-        } else {
-          1.0
-        }
-        Ok({
-          seq,
-          width: px_w,
-          height: px_h,
-          scale,
-          format: "rgba",
-          bytes: rgba,
-        })
-      }
-      None => Err("to_rgba_bytes failed")
-    }
-  } else {
-    guard rep.representation_using_type(
-        @AppKit.NSBitmapImageFileType::png(),
-        properties=@Foundation.NSDictionary::new(),
-      )
-      is Some(png_data) else {
-      return Err("png representation failed")
-    }
-    let bytes = png_data.to_bytes()
-    let (px_w, px_h) = match rep.to_rgba_bytes() {
-      Some((w, h, _)) => (w, h)
-      None => (bounds.size.width.to_int(), bounds.size.height.to_int())
-    }
-    let scale = if bounds.size.width > 0.0 {
-      px_w.to_double() / bounds.size.width
-    } else {
-      1.0
-    }
-    Ok({ seq, width: px_w, height: px_h, scale, format: "png", bytes, })
-  }
-}
-
-///|
+/// Loopback WebSocket RPC helper for `LiveDesignStudioDevtools` / `WsDevtoolsServer`
 fn[Node] studio_ws_call_until_exit(
   server : @devtools.WsDevtoolsServer[Node],
   client : @devtools.WsDevtoolsClient,
@@ -166,6 +82,7 @@ test "Design Studio macOS AppKit ServeFrameSource + UiHostDevtools loopback WS E
   let wm = @Fabric.WorkMeter::new(enabled=true)
   wm.record_layout_frame(rebuilt=true, repainted=true)
   let sf = AppKitServeFrameSource::new(surface)
+  let iosurface_pub = @UiAppKit.AppKitIOSurfacePublisher::new()
   let agent = @devtools.UiHostDevtools::new(
     sess,
     app_id="design-studio",
@@ -177,6 +94,10 @@ test "Design Studio macOS AppKit ServeFrameSource + UiHostDevtools loopback WS E
   )
 
   let _ = agent.step_frame(dt_ms=16.0)
+  agent.sync_frame(1L)
+  let io_frame = publish_iosurface_stats(iosurface_pub, surface, agent).unwrap()
+  assert_true(io_frame.surface_id > 0U)
+  assert_true(io_frame.pixel_width > 0 && io_frame.pixel_height > 0)
   let audit = agent.run_audit(highlight_first=false)
   assert_eq(audit.unseen_press_faults.length(), 0)
   assert_eq(audit.unnamed_press_faults.length(), 0)
@@ -339,13 +260,70 @@ test "Design Studio macOS AppKit ServeFrameSource + UiHostDevtools loopback WS E
   assert_true(diag_json.contains("\"unnamedPress\":0"))
   assert_true(diag_json.contains("\"parityDiffs\":0"))
 
+  // 5) DevStats over WS carries live AppKit IOSurface id/size/seed
+  let stats_replies = studio_ws_call_until_exit(
+    server,
+    client,
+    "s-5",
+    "DevStats",
+    Bytes::make(0, b'\x00'),
+  ).unwrap()
+  let mut got_iosurface_id = ""
+  let mut got_iosurface_size = ""
+  let mut got_iosurface_seed = ""
+  match stats_replies[0] {
+    @rpc.RpcWireMessage::Exit(_, hole) =>
+      match
+        @rpc.schema_binary_decode_layout(@devtools.stats_dev_stats_exit(), hole) {
+        Ok(@rpc.SchemaBinaryValue::ExitOk(@rpc.SchemaBinaryValue::Rec(pairs))) =>
+          match
+            @rpc.schema_binary_rec_get(pairs, @devtools.native_fid("entries")) {
+            Some(@rpc.SchemaBinaryValue::Arr(entries)) =>
+              for e in entries {
+                if e is @rpc.SchemaBinaryValue::Rec(ep) {
+                  let k = match
+                    @rpc.schema_binary_rec_get(ep, @devtools.native_fid("key")) {
+                    Some(@rpc.SchemaBinaryValue::Str(ks)) => ks
+                    _ => ""
+                  }
+                  let v = match
+                    @rpc.schema_binary_rec_get(
+                      ep,
+                      @devtools.native_fid("value"),
+                    ) {
+                    Some(@rpc.SchemaBinaryValue::Str(vs)) => vs
+                    _ => ""
+                  }
+                  if k == "iosurface_id" {
+                    got_iosurface_id = v
+                  } else if k == "iosurface_size" {
+                    got_iosurface_size = v
+                  } else if k == "iosurface_seed" {
+                    got_iosurface_seed = v
+                  }
+                }
+              }
+            _ => fail("expected entries in DevStats Exit")
+          }
+        _ => fail("expected ExitOk from DevStats")
+      }
+    _ => fail("expected Exit message for DevStats")
+  }
+  assert_eq(got_iosurface_id, io_frame.surface_id.to_string())
+  assert_eq(
+    got_iosurface_size,
+    "\{io_frame.pixel_width}x\{io_frame.pixel_height}",
+  )
+  assert_true(got_iosurface_seed != "")
+
   println(
-    "STUDIO_DEVTOOLS_WS_E2E: port=\{port} tree_nodes=\{total_tree_nodes} png_bytes=\{png_buf.length()} parity_diffs=0 unseen_press=0 unnamed_press=0",
+    "STUDIO_DEVTOOLS_WS_E2E: port=\{port} tree_nodes=\{total_tree_nodes} png_bytes=\{png_buf.length()} iosurface_id=\{io_frame.surface_id} iosurface_size=\{got_iosurface_size} parity_diffs=0 unseen_press=0 unnamed_press=0",
   )
 
   client.close()
   let _ = server.poll()
   server.close()
+  iosurface_pub.dispose()
   agent.detach()
   root.dispose()
   surface.close()

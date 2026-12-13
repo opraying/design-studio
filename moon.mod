@@ -5,7 +5,7 @@ name = "opraying/design-studio"
 
 version = "0.3.6"
 
-repository = "https://github.com/opraying/mbt-design-studio"
+repository = "https://github.com/opraying/design-studio"
 
 readme = "README.md"
 
