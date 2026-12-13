@@ -9,3 +9,4 @@ vendor/
 *.log
 cmd/Web/studio-web.js
 ColorStudio/studio.mjs
+scratchpad/

@@ -35,3 +35,9 @@
 
 - **Write-if-changed**: Keep `moon fmt` idempotent.
 - **Regression check**: After editing scripts or this file, run `../../mbt-platforms/verify-script-ux.sh` and `../../mbt-platforms/bench-platforms.py --help`.
+
+## Workspace, Temp Artifacts & Release
+
+- **Shared external workspace (`mbt-workspace`)**: Develop and build inside the shared external workspace (`mbt-workspace ws init --extra-member ...`, then `source "$HOME/.cache/mbt/workspaces/core/env.sh"`) so `opraying/*` dependencies share one external `_build/` + `ccache`. Do not commit in-repo `_build/`, `.mooncakes/`, or `moon.work` (`mbt-workspace ws hygiene` enforces clean repos); committed `moon.mod` keeps registry version pins only (never `path =`).
+- **Project-local temp & verification artifacts (`scratchpad/`)**: Place all agent-generated temporary files, verification logs, screenshots, recordings, and one-off scripts inside this repo's gitignored & `.moonignore`d `scratchpad/` directory — **never** write to `/tmp`, `$TMPDIR`, or `$HOME`. Never import from or commit `scratchpad/`.
+- **Standalone consumer & milestone acceptance**: As an end-user product (`publish: false`), `opraying/design-studio` is not published to the MoonBit registry and never manually bumps `opraying/*` pins during daily dev. At ecosystem milestones, `mbt-workspace milestone consumers` validates `cmd/Macos` (`--smoke`) against the newly published registry versions in an isolated worktree.

@@ -16,3 +16,4 @@
 /flake.nix
 /flake.lock
 /cmd/Web/studio-web.js
+/scratchpad/
