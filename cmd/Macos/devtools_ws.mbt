@@ -42,30 +42,6 @@ priv struct LiveDesignStudioDevtools {
 }
 
 ///|
-fn publish_iosurface_stats(
-  iosurface_pub : @UiAppKit.AppKitIOSurfacePublisher,
-  surface : @UiAppKit.AppKitSurface,
-  agent : @devtools.UiHostDevtools[Int32],
-) -> @UiAppKit.AppKitIOSurfaceFrame? {
-  match iosurface_pub.publish_window(surface) {
-    Some(frame) => {
-      let sid = frame.surface_id.to_string()
-      let ssz = "\{frame.pixel_width}x\{frame.pixel_height}"
-      let sseed = frame.seed.to_string()
-      @devtools.protocol_stats_set_entry("iosurface_id", sid)
-      @devtools.protocol_stats_set_entry("iosurface_size", ssz)
-      @devtools.protocol_stats_set_entry("iosurface_seed", sseed)
-      let diag = agent.diagnostics()
-      diag.set_metric_entry("iosurface_id", sid)
-      diag.set_metric_entry("iosurface_size", ssz)
-      diag.set_metric_entry("iosurface_seed", sseed)
-      Some(frame)
-    }
-    None => None
-  }
-}
-
-///|
 fn LiveDesignStudioDevtools::start(
   surface : @UiAppKit.AppKitSurface,
   session : @UiHost.UiHostSession[Int32],
