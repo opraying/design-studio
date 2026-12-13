@@ -36,8 +36,12 @@
 - **Write-if-changed**: Keep `moon fmt` idempotent.
 - **Regression check**: After editing scripts or this file, run `../../mbt-platforms/verify-script-ux.sh` and `../../mbt-platforms/bench-platforms.py --help`.
 
-## Workspace, Temp Artifacts & Release
+## Workspace & Temporary Files
 
-- **Shared external workspace (`mbt-workspace`)**: Develop and build inside the shared external workspace (`mbt-workspace ws init --extra-member ...`, then `source "$HOME/.cache/mbt/workspaces/core/env.sh"`) so `opraying/*` dependencies share one external `_build/` + `ccache`. Do not commit in-repo `_build/`, `.mooncakes/`, or `moon.work` (`mbt-workspace ws hygiene` enforces clean repos); committed `moon.mod` keeps registry version pins only (never `path =`).
-- **Project-local temp & verification artifacts (`scratchpad/`)**: Place all agent-generated temporary files, verification logs, screenshots, recordings, and one-off scripts inside this repo's gitignored & `.moonignore`d `scratchpad/` directory — **never** write to `/tmp`, `$TMPDIR`, or `$HOME`. Never import from or commit `scratchpad/`.
-- **Standalone consumer & milestone acceptance**: As an end-user product (`publish: false`), `opraying/design-studio` is not published to the MoonBit registry and never manually bumps `opraying/*` pins during daily dev. At ecosystem milestones, `mbt-workspace milestone consumers` validates `cmd/Macos` (`--smoke`) against the newly published registry versions in an isolated worktree.
+- **Shared workspace**: Attach via `mbt-workspace ws init --extra-member <this-repo>` and `source "$HOME/.cache/mbt/workspaces/core/env.sh"` (one shared `_build/` + `ccache`). Never commit in-repo `_build/`, `.mooncakes/`, or `moon.work`, and keep registry pins only in `moon.mod`.
+- **Temp files (`scratchpad/`)**: Put all agent temp files, logs, screenshots, and probes in `scratchpad/` (gitignored & `.moonignore`d) — never `/tmp`, `$TMPDIR`, or `$HOME`. Never commit or import it.
+
+## Development & Release Workflow
+
+- **Daily loop**: Load workspace env → iterate across this app and upstream `opraying/*` packages → run app checks/smoke (`mbt-workspace app smoke <app>` or repo scripts) → commit.
+- **Releases**: Standalone end-user product (not published to the MoonBit registry). Never manually bump upstream `opraying/*` versions during dev; `mbt-workspace milestone consumers` validates this app against each new milestone in an isolated `MOON_WORK=off` worktree (`mbt-workspace/RELEASE_FLOW.md`).
