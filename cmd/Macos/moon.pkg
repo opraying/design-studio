@@ -7,16 +7,18 @@ import {
   "opraying/objc2/QuartzCore",
   "opraying/tailwind/Tailwind",
   "opraying/devtools/Devtools" @devtools,
-  "opraying/fabric/Fabric",
   "opraying/design-studio/StudioCore",
   "opraying/ui-host/UiHost",
   "opraying/ui-native/UiNative",
   "opraying/ui-native/UiAppKit",
   "opraying/ui-native/UiNativeReconciler",
+  "opraying/ui-native/UiNativeDevtools",
+  "opraying/ui-native/UiAppKitDevtools",
   "opraying/design-studio/StudioApp",
 }
 
 import {
+  "opraying/fabric/Fabric",
   "opraying/devtools/Rpc" @rpc,
   "opraying/ui-host/HostAppKit",
   "opraying/ui-host/HostTesting",

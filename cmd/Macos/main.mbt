@@ -797,7 +797,7 @@ fn main {
       match
         LiveDesignStudioDevtools::start(
           surface,
-          root.session(),
+          root,
           port,
           host=devtools_ws_host,
           on_env=fn(env) {

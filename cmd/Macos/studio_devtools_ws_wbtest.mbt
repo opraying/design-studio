@@ -105,7 +105,7 @@ test "Design Studio macOS AppKit ServeFrameSource + UiHostDevtools loopback WS E
 
   let wm = @Fabric.WorkMeter::new(enabled=true)
   wm.record_layout_frame(rebuilt=true, repainted=true)
-  let sf = AppKitServeFrameSource::new(surface)
+  let sf = @UiAppKitDevtools.AppKitServeFrameSource::new(surface)
   let iosurface_pub = @UiAppKit.AppKitIOSurfacePublisher::new()
   let agent = @devtools.UiHostDevtools::new(
     sess,
