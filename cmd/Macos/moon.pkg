@@ -20,8 +20,8 @@ import {
 import {
   "opraying/fabric/Fabric",
   "opraying/devtools/Rpc" @rpc,
-  "opraying/ui-host/HostAppKit",
   "opraying/ui-host/HostTesting",
+  "opraying/ui-host/HostAppKitTesting",
 } for "wbtest"
 
 supported_targets = "native"

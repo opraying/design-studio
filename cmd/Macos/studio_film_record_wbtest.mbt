@@ -18,7 +18,7 @@ test "Design Studio macOS AppKit 6-frame FilmRecorder offscreen capture + pixel 
   )
   let sess = root.session()
   let canvas_cache = @StudioApp.CanvasSyncCache::new()
-  let film = @HostAppKit.AppKitFilmRecorder::new(surface, sess, out_dir~)
+  let film = @HostAppKitTesting.AppKitFilmRecorder::new(surface, sess, out_dir~)
 
   fn sync_and_capture(
     label : String,
