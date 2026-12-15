@@ -11,7 +11,7 @@
 | `cmd/Web/` | Browser DOM runner |
 | `cmd/Macos/` | AppKit runner, including `--smoke` |
 | `ColorStudio/` | Web color studio (DOM + Tailwind class contract). Reference for the ui-native app; not a CI target |
-| `mbt-app.toml` | Unified `mx` (`opraying/xtool`) app manifest (macOS / Web entries, capabilities, signing) |
+| `mx.toml` | Unified `mx` (`opraying/xtool`) app manifest (macOS / Web entries, capabilities, signing) |
 | `scripts/` | `ci.sh`, `check-fmt.sh`, `build-web.sh` |
 | `README.md`, `CHANGELOG.md` | Introduction and release notes |
 

@@ -12,7 +12,7 @@ Cross-platform **Design System Studio** built cleanly on `opraying/ui`, `oprayin
 
 ## Commands
 
-Cross-platform building, packaging, live dev auto-restart, and pre-flight auditing are handled by **`mx`** (`opraying/xtool`) using [`mbt-app.toml`](mbt-app.toml):
+Cross-platform building, packaging, live dev auto-restart, and pre-flight auditing are handled by **`mx`** (`opraying/xtool`) using [`mx.toml`](mx.toml):
 
 ```bash
 # Pre-flight manifest & artifact check
