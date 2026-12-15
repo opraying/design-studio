@@ -361,11 +361,34 @@ pub fn build_sidebar_spring_batch(
 pub struct CanvasSyncCache {
   priv entries : Map[String, String]
   priv mut syncing : Bool
+  priv mut synced_ok : Bool
+  priv mut last_snap : @StudioCore.StudioSnapshot?
+  priv mut last_hidden_hues : Map[String, Bool]?
+  priv mut last_tab : StudioTab?
+  priv mut last_spring_name : String
+  priv mut last_springs : Map[String, (Double, Double, Double)]?
+  priv mut last_motion_open : Bool
+  priv mut last_chart_w : Double
+  priv mut last_viewport_w : Double
+  priv mut last_dark : Bool
 }
 
 ///|
 pub fn CanvasSyncCache::new() -> CanvasSyncCache {
-  { entries: Map([]), syncing: false, }
+  {
+    entries: Map([]),
+    syncing: false,
+    synced_ok: false,
+    last_snap: None,
+    last_hidden_hues: None,
+    last_tab: None,
+    last_spring_name: "",
+    last_springs: None,
+    last_motion_open: false,
+    last_chart_w: -1.0,
+    last_viewport_w: -1.0,
+    last_dark: false,
+  }
 }
 
 ///|
@@ -414,16 +437,18 @@ fn[Node] push_canvas_if_changed(
   fallback_h : Double,
   sig_extra : String,
   build : (Double, Double) -> Bytes,
-) -> Unit {
-  guard session.find_node_by_testid(testid) is Some(id) else { return }
-  guard session.get_node(id) is Some(live) && !live.disposed else { return }
+) -> Bool {
+  guard session.find_node_by_testid(testid) is Some(id) else { return false }
+  guard session.get_node(id) is Some(live) && !live.disposed else {
+    return false
+  }
   let (w, h, need_fallback_props) = match live.last_frame {
     Some(r) if r.w > 0.0 && r.h > 0.0 => (r.w, r.h, false)
     _ => (fallback_w, fallback_h, true)
   }
   let cache_key = "\{id}|\{w.round().to_int()}x\{h.round().to_int()}|\{sig_extra}"
   if cache.entries.get(testid) == Some(cache_key) {
-    return
+    return true
   }
   if need_fallback_props {
     session.set_raw_prop(id, "width", Num(w))
@@ -431,14 +456,18 @@ fn[Node] push_canvas_if_changed(
   }
   let bytes = build(w, h)
   match session.run_op("set_batch", target_id=id, arg=Bytes(bytes)) {
-    Ok(_) => cache.entries[testid] = cache_key
-    Err(_) => ()
+    Ok(_) => {
+      cache.entries[testid] = cache_key
+      true
+    }
+    Err(_) => false
   }
 }
 
 ///|
-/// Synchronize all mounted `UiCanvas` (`HDB1`) chart views in `session` with `model`.
-/// No-ops on canvases whose node ID, dimensions, and data signature have not changed.
+/// Synchronize mounted active `UiCanvas` (`HDB1`) chart views in `session` with `model`.
+/// Short-circuits in O(1) when snapshot/tab/section/size inputs are physically unchanged
+/// and only syncs canvases visible in the active tab or expanded Motion accordion.
 pub fn[Node] sync_studio_canvases(
   session : @UiHost.UiHostSession[Node],
   model : StudioModel,
@@ -447,9 +476,48 @@ pub fn[Node] sync_studio_canvases(
   if cache.syncing {
     return
   }
-  cache.syncing = true
   let dark = model.config.is_dark
   let snap = model.snapshot
+  let tab = model.active_tab
+  let motion_open = model.open_sections.get("motion").unwrap_or(false)
+  let active_sp = active_spring_name(model)
+  let chart_w = if tab == Scales { scales_chart_width(model) } else { 0.0 }
+  let snap_same = match cache.last_snap {
+    Some(prev) => physical_equal(prev, snap)
+    None => false
+  }
+  let hidden_same = match cache.last_hidden_hues {
+    Some(prev) => physical_equal(prev, model.chart_hidden_hues)
+    None => false
+  }
+  let springs_same = match cache.last_springs {
+    Some(prev) => physical_equal(prev, model.config.springs)
+    None => false
+  }
+  let size_same = match tab {
+    Scales =>
+      cache.last_chart_w == chart_w &&
+      (
+        !motion_open ||
+        (cache.last_viewport_w < 900.0) == (model.viewport_w < 900.0)
+      )
+    Gallery => cache.last_viewport_w == model.viewport_w
+    Showcase =>
+      !motion_open ||
+      (cache.last_viewport_w < 900.0) == (model.viewport_w < 900.0)
+  }
+  if cache.synced_ok &&
+    snap_same &&
+    hidden_same &&
+    cache.last_tab == Some(tab) &&
+    cache.last_spring_name == active_sp &&
+    springs_same &&
+    cache.last_motion_open == motion_open &&
+    cache.last_dark == dark &&
+    size_same {
+    return
+  }
+  cache.syncing = true
   let chrome_fg = canvas_token_rgba(
     snap.chrome_design,
     "foreground",
@@ -466,106 +534,124 @@ pub fn[Node] sync_studio_canvases(
     dark,
     (0.23, 0.51, 0.96, 1.0),
   )
-  let preview_fg = canvas_token_rgba(snap.design, "foreground", dark, chrome_fg)
-  let preview_primary = canvas_token_rgba(
-    snap.design,
-    "primary",
-    dark,
-    chrome_primary,
-  )
-
-  // Scales Section 1 ramp charts
-  let chart_w = scales_chart_width(model)
-  let s = (chart_w / 460.0).min(1.0).max(0.25)
-  let ramp_w = 460.0 * s
-  let hidden_sig = canvas_hidden_sig(model.chart_hidden_hues)
-  let hsl_sig = "\{canvas_hues_sig(snap.hues, false)}|\{chrome_fg.0}|\{chrome_fg.1}|\{chrome_fg.2}|\{hidden_sig}|\{chart_w.round().to_int()}"
-  let oklch_sig = "\{canvas_hues_sig(snap.hues, true)}|\{chrome_fg.0}|\{chrome_fg.1}|\{chrome_fg.2}|\{hidden_sig}|\{chart_w.round().to_int()}"
-  push_canvas_if_changed(
-    session,
-    cache,
-    RAMP_CHART_HSL_TESTID,
-    ramp_w,
-    220.0,
-    hsl_sig,
-    fn(_w, _h) {
-      build_ramp_chart_batch(
-        snap.hues,
-        model.chart_hidden_hues,
-        false,
-        chart_w,
+  let mut all_ok = true
+  match tab {
+    Scales => {
+      let s = (chart_w / 460.0).min(1.0).max(0.25)
+      let ramp_w = 460.0 * s
+      let hidden_sig = canvas_hidden_sig(model.chart_hidden_hues)
+      let hsl_sig = "\{canvas_hues_sig(snap.hues, false)}|\{chrome_fg.0}|\{chrome_fg.1}|\{chrome_fg.2}|\{hidden_sig}|\{chart_w.round().to_int()}"
+      let oklch_sig = "\{canvas_hues_sig(snap.hues, true)}|\{chrome_fg.0}|\{chrome_fg.1}|\{chrome_fg.2}|\{hidden_sig}|\{chart_w.round().to_int()}"
+      let ok1 = push_canvas_if_changed(
+        session,
+        cache,
+        RAMP_CHART_HSL_TESTID,
+        ramp_w,
+        220.0,
+        hsl_sig,
+        fn(_w, _h) {
+          build_ramp_chart_batch(
+            snap.hues,
+            model.chart_hidden_hues,
+            false,
+            chart_w,
+            chrome_fg,
+          )
+        },
+      )
+      let ok2 = push_canvas_if_changed(
+        session,
+        cache,
+        RAMP_CHART_OKLCH_TESTID,
+        ramp_w,
+        220.0,
+        oklch_sig,
+        fn(_w, _h) {
+          build_ramp_chart_batch(
+            snap.hues,
+            model.chart_hidden_hues,
+            true,
+            chart_w,
+            chrome_fg,
+          )
+        },
+      )
+      all_ok = ok1 && ok2
+    }
+    Gallery => {
+      let preview_fg = canvas_token_rgba(
+        snap.design,
+        "foreground",
+        dark,
         chrome_fg,
       )
-    },
-  )
-  push_canvas_if_changed(
-    session,
-    cache,
-    RAMP_CHART_OKLCH_TESTID,
-    ramp_w,
-    220.0,
-    oklch_sig,
-    fn(_w, _h) {
-      build_ramp_chart_batch(
-        snap.hues,
-        model.chart_hidden_hues,
-        true,
-        chart_w,
-        chrome_fg,
+      let preview_primary = canvas_token_rgba(
+        snap.design,
+        "primary",
+        dark,
+        chrome_primary,
       )
-    },
-  )
-
-  // Gallery Motion & Spring Lab step response curve
-  let (g_k, g_d, g_m) = snap.design.tokens.springs
-    .get("bouncy")
-    .unwrap_or((223.8, 16.5, 1.0))
-  let gal_spring_sig = "\{g_k}|\{g_d}|\{g_m}|\{preview_primary.0}|\{preview_primary.1}|\{preview_primary.2}|\{preview_fg.0}|\{preview_fg.1}|\{preview_fg.2}|\{dark}"
-  push_canvas_if_changed(
-    session,
-    cache,
-    GALLERY_SPRING_CANVAS_TESTID,
-    480.0,
-    220.0,
-    gal_spring_sig,
-    fn(w, h) {
-      build_gallery_spring_batch(
-        g_k, g_d, g_m, w, h, preview_primary, preview_fg,
+      let (g_k, g_d, g_m) = snap.design.tokens.springs
+        .get("bouncy")
+        .unwrap_or((223.8, 16.5, 1.0))
+      let gal_spring_sig = "\{g_k}|\{g_d}|\{g_m}|\{preview_primary.0}|\{preview_primary.1}|\{preview_primary.2}|\{preview_fg.0}|\{preview_fg.1}|\{preview_fg.2}|\{dark}"
+      let ok1 = push_canvas_if_changed(
+        session,
+        cache,
+        GALLERY_SPRING_CANVAS_TESTID,
+        480.0,
+        220.0,
+        gal_spring_sig,
+        fn(w, h) {
+          build_gallery_spring_batch(
+            g_k, g_d, g_m, w, h, preview_primary, preview_fg,
+          )
+        },
       )
-    },
-  )
-
-  // Gallery Cards trend sparkline
-  let gal_spark_sig = "\{preview_primary.0}|\{preview_primary.1}|\{preview_primary.2}|\{dark}"
-  push_canvas_if_changed(
-    session,
-    cache,
-    GALLERY_SPARK_CANVAS_TESTID,
-    240.0,
-    64.0,
-    gal_spark_sig,
-    fn(w, h) { build_gallery_spark_batch(w, h, preview_primary) },
-  )
-
-  // Sidebar Motion panel mini spring plot (only synced when Motion accordion is open)
-  let active_sp = active_spring_name(model)
-  let (sp_k, sp_d, sp_m) = match model.config.springs.get(active_sp) {
-    Some(sp) => sp
-    None => model.config.springs.get("snappy").unwrap_or((320.0, 28.0, 0.9))
+      let gal_spark_sig = "\{preview_primary.0}|\{preview_primary.1}|\{preview_primary.2}|\{dark}"
+      let ok2 = push_canvas_if_changed(
+        session,
+        cache,
+        GALLERY_SPARK_CANVAS_TESTID,
+        240.0,
+        64.0,
+        gal_spark_sig,
+        fn(w, h) { build_gallery_spark_batch(w, h, preview_primary) },
+      )
+      all_ok = ok1 && ok2
+    }
+    Showcase => ()
   }
-  let sb_spring_sig = "\{sp_k}|\{sp_d}|\{sp_m}|\{chrome_primary.0}|\{chrome_primary.1}|\{chrome_primary.2}|\{chrome_fg.0}|\{chrome_fg.1}|\{chrome_fg.2}|\{dark}"
-  push_canvas_if_changed(
-    session,
-    cache,
-    SIDEBAR_SPRING_CANVAS_TESTID,
-    289.0,
-    96.0,
-    sb_spring_sig,
-    fn(w, h) {
-      build_sidebar_spring_batch(
-        sp_k, sp_d, sp_m, w, h, chrome_primary, chrome_fg,
-      )
-    },
-  )
+  if motion_open {
+    let (sp_k, sp_d, sp_m) = match model.config.springs.get(active_sp) {
+      Some(sp) => sp
+      None => model.config.springs.get("snappy").unwrap_or((320.0, 28.0, 0.9))
+    }
+    let sb_spring_sig = "\{sp_k}|\{sp_d}|\{sp_m}|\{chrome_primary.0}|\{chrome_primary.1}|\{chrome_primary.2}|\{chrome_fg.0}|\{chrome_fg.1}|\{chrome_fg.2}|\{dark}"
+    let ok_sb = push_canvas_if_changed(
+      session,
+      cache,
+      SIDEBAR_SPRING_CANVAS_TESTID,
+      289.0,
+      96.0,
+      sb_spring_sig,
+      fn(w, h) {
+        build_sidebar_spring_batch(
+          sp_k, sp_d, sp_m, w, h, chrome_primary, chrome_fg,
+        )
+      },
+    )
+    all_ok = all_ok && ok_sb
+  }
+  cache.synced_ok = all_ok
+  cache.last_snap = Some(snap)
+  cache.last_hidden_hues = Some(model.chart_hidden_hues)
+  cache.last_tab = Some(tab)
+  cache.last_spring_name = active_sp
+  cache.last_springs = Some(model.config.springs)
+  cache.last_motion_open = motion_open
+  cache.last_chart_w = chart_w
+  cache.last_viewport_w = model.viewport_w
+  cache.last_dark = dark
   cache.syncing = false
 }

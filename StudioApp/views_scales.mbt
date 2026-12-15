@@ -1286,6 +1286,11 @@ fn scales_chart_width(m : StudioModel) -> Double {
 }
 
 ///|
+fn scales_chart_scale(viewport_w : Double) -> Double {
+  (scales_chart_width_for(viewport_w) / 460.0).min(1.0).max(0.25)
+}
+
+///|
 fn render_scales_sec1(
   snap : @StudioCore.StudioSnapshot,
   chart_hidden_hues : Map[String, Bool],

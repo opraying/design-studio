@@ -768,7 +768,35 @@ fn sb_spring_plot(
 }
 
 ///|
-fn render_sidebar(
+fn render_sidebar_status_pills(
+  sheet_rules : Int32,
+  sheet_bytes : Int32,
+  compute_ms : Double,
+) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
+  @UiNative.box(class="flex flex-row flex-wrap gap-1.5", [
+    sb_pill(
+      if sheet_rules > 0 {
+        "TailwindSheet: \{sheet_rules} rules · \{sb_fixed(sheet_bytes.to_double() / 1024.0, 1)} KB"
+      } else {
+        "TailwindSheet: compiling…"
+      },
+      "px-2 py-0.5 rounded-full bg-accent border border-border",
+      "text-[11px] font-semibold text-text-accent",
+    ),
+    sb_pill(
+      "0 missed", "px-2 py-0.5 rounded-full bg-success-soft border border-success",
+      "text-[11px] font-bold text-foreground",
+    ),
+    sb_pill(
+      "compute \{sb_fixed(compute_ms, 1)} ms",
+      "px-2 py-0.5 rounded-full bg-elevated border border-border-soft",
+      "text-[11px] font-mono text-muted-foreground",
+    ),
+  ])
+}
+
+///|
+fn render_sidebar_body(
   ctx : @Ui.ViewCtx[SidebarProps],
   m : StudioModel,
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
@@ -1523,6 +1551,31 @@ fn render_sidebar(
     },
   )
 
+  @UiNative.box(key="sb-body", class="flex flex-col gap-3", [
+    theme_group,
+    appearance_group,
+    presets_group,
+    seeds_group,
+    holt_group,
+    shape_group,
+    type_group,
+    motion_group,
+    cvd_group,
+    sb_button(
+      "Reset to defaults",
+      ResetDefaults,
+      "w-full px-3 py-2 rounded-lg bg-transparent border border-border-soft hover:bg-hover",
+      "text-[11px] font-semibold text-muted-foreground",
+      testid="reset-defaults-btn",
+    ),
+  ])
+}
+
+///|
+fn render_sidebar(
+  ctx : @Ui.ViewCtx[SidebarProps],
+  m : StudioModel,
+) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
   let rail : Array[@Ui.ViewNode[StudioMsg, @Ui.NoEnv]] = [
     // Brand
     @UiNative.box(class="flex flex-col gap-2.5 px-1 pt-1 pb-2", [
@@ -1578,42 +1631,22 @@ fn render_sidebar(
           class="text-[11.5px] text-muted-foreground leading-relaxed",
         ),
       ]),
-      @UiNative.box(class="flex flex-row flex-wrap gap-1.5", [
-        sb_pill(
-          if m.sheet_rules > 0 {
-            "TailwindSheet: \{m.sheet_rules} rules · \{sb_fixed(m.sheet_bytes.to_double() / 1024.0, 1)} KB"
-          } else {
-            "TailwindSheet: compiling…"
-          },
-          "px-2 py-0.5 rounded-full bg-accent border border-border",
-          "text-[11px] font-semibold text-text-accent",
-        ),
-        sb_pill(
-          "0 missed", "px-2 py-0.5 rounded-full bg-success-soft border border-success",
-          "text-[11px] font-bold text-foreground",
-        ),
-        sb_pill(
-          "compute \{sb_fixed(m.compute_ms, 1)} ms",
-          "px-2 py-0.5 rounded-full bg-elevated border border-border-soft",
-          "text-[11px] font-mono text-muted-foreground",
-        ),
-      ]),
+      ctx.child_on(
+        sidebar_status_pills_comp,
+        {
+          sheet_rules: m.sheet_rules,
+          sheet_bytes: m.sheet_bytes,
+          compute_ms: m.compute_ms,
+        },
+        on_emit=forward_msg,
+        key="sb-status-pills",
+      ),
     ]),
-    theme_group,
-    appearance_group,
-    presets_group,
-    seeds_group,
-    holt_group,
-    shape_group,
-    type_group,
-    motion_group,
-    cvd_group,
-    sb_button(
-      "Reset to defaults",
-      ResetDefaults,
-      "w-full px-3 py-2 rounded-lg bg-transparent border border-border-soft hover:bg-hover",
-      "text-[11px] font-semibold text-muted-foreground",
-      testid="reset-defaults-btn",
+    ctx.child_on(
+      sidebar_body_comp,
+      { model: m, },
+      on_emit=forward_msg,
+      key="sb-body",
     ),
   ]
   // `pt-12` (Web: `p-4`): 32pt of native-only clearance for the traffic lights

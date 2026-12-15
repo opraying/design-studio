@@ -791,6 +791,7 @@ fn main {
   let canvas_cache = @StudioApp.CanvasSyncCache::new()
   @StudioApp.sync_studio_canvases(root.session(), root.model(), canvas_cache)
   let sheet_dirty = Ref(true)
+  let publishing_sheet_stats = Ref(false)
   let live_ws : Ref[LiveDesignStudioDevtools?] = Ref(None)
   match devtools_ws_port {
     Some(port) =>
@@ -823,7 +824,9 @@ fn main {
   let canvas_unsub = root
     .session()
     .add_after_flush_hook(fn() {
-      sheet_dirty.val = true
+      if !publishing_sheet_stats.val {
+        sheet_dirty.val = true
+      }
       @StudioApp.sync_studio_canvases(
         root.session(),
         root.model(),
@@ -871,7 +874,7 @@ fn main {
   // actually mounted, now and whenever they (or the theme) change.
   let sheet_probe = SheetProbe::new()
   sheet_dirty.val = false
-  sheet_probe.publish(root)
+  sheet_probe.publish(root, publishing_sheet_stats)
   timers.push(
     @Foundation.NSTimer::scheduled_timer_with_time_interval_repeats(
       0.75,
@@ -881,7 +884,7 @@ fn main {
           return
         }
         sheet_dirty.val = false
-        sheet_probe.publish(root)
+        sheet_probe.publish(root, publishing_sheet_stats)
       },
     ),
   )
@@ -926,11 +929,19 @@ priv struct SheetProbe {
   mut lists : Int32
   mut chars : Int32
   mut snapshot : @StudioCore.StudioSnapshot?
+  mut last_published_rules : Int32
+  mut last_published_bytes : Int32
 }
 
 ///|
 fn SheetProbe::new() -> SheetProbe {
-  { lists: -1, chars: -1, snapshot: None, }
+  {
+    lists: -1,
+    chars: -1,
+    snapshot: None,
+    last_published_rules: -1,
+    last_published_bytes: -1,
+  }
 }
 
 ///|
@@ -941,6 +952,7 @@ fn SheetProbe::publish(
     @StudioApp.StudioModel,
     @StudioApp.StudioMsg,
   ],
+  publishing_guard : Ref[Bool],
 ) -> Unit {
   let model = root.model()
   let lists = root.class_lists()
@@ -965,5 +977,16 @@ fn SheetProbe::publish(
   }
   let css = sheet.to_css()
   let ms = now_ms() - t0
-  root.send(@StudioApp.SetSheetStats(sheet.rule_count(), css.length(), ms))
+  let rules = sheet.rule_count()
+  let bytes = css.length()
+  if self.last_published_rules > 0 &&
+    rules == self.last_published_rules &&
+    bytes == self.last_published_bytes {
+    return
+  }
+  self.last_published_rules = rules
+  self.last_published_bytes = bytes
+  publishing_guard.val = true
+  root.send(@StudioApp.SetSheetStats(rules, bytes, ms))
+  publishing_guard.val = false
 }

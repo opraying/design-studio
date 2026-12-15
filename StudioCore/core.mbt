@@ -253,15 +253,28 @@ pub fn cvd_previews(hex : String) -> Array[(String, String, String)] {
 }
 
 ///|
-fn swatch_from_color(
+fn wcag_level_str_of_ratio(r : Double) -> String {
+  if r >= 7.0 {
+    "AAA"
+  } else if r >= 4.5 {
+    "AA"
+  } else if r >= 3.0 {
+    "AA-Large"
+  } else {
+    "Fail"
+  }
+}
+
+///|
+fn swatch_from_color_with_bg(
   step : String,
   c : @Colors.Color,
-  bg : @Colors.Color,
+  bg_rgba : @Colors.Rgba,
 ) -> SwatchInfo {
   let rgba = c.to_rgba()
-  let bg_rgba = bg.to_rgba()
   let ok = rgba.to_oklch()
   let lab = rgba.to_lab()
+  let wcag = @ColorsDesign.wcag_contrast(rgba, bg_rgba)
   {
     step,
     hex: c.to_hex().to_lower(),
@@ -270,9 +283,27 @@ fn swatch_from_color(
     oklch_c: round3(ok.c),
     oklch_h: round1(ok.h),
     lab_l: round1(lab.l),
-    wcag: round2(@ColorsDesign.wcag_contrast(rgba, bg_rgba)),
+    wcag: round2(wcag),
     apca: round1(@ColorsDesign.contrast_apca(text=rgba, bg=bg_rgba)),
-    level: level_str(@ColorsDesign.wcag_level(rgba, bg_rgba)),
+    level: wcag_level_str_of_ratio(wcag),
+  }
+}
+
+///|
+fn swatch_from_accessible_step(
+  step : @ColorsDesign.AccessibleScaleStep,
+) -> SwatchInfo {
+  {
+    step: step.name,
+    hex: step.color.to_hex().to_lower(),
+    on_hex: contrast_text_hex(step.color),
+    oklch_l: round1(step.oklch_l),
+    oklch_c: round3(step.oklch_c),
+    oklch_h: round1(step.oklch_h),
+    lab_l: round1(step.lab_l),
+    wcag: round2(step.wcag_vs_bg),
+    apca: round1(step.apca_vs_bg),
+    level: level_str(step.level),
   }
 }
 
@@ -457,33 +488,17 @@ fn StudioConfig::extra_patch(
 }
 
 ///|
-pub fn StudioConfig::to_design_spec(
+fn StudioConfig::to_design_spec_from(
   self : StudioConfig,
+  light_tokens : Map[String, UInt32],
+  dark_tokens : Map[String, UInt32],
 ) -> @TailwindTokens.DesignSystemSpec {
   let name = slugify(self.name)
-  let light = self.scheme(false, self.enforce_wcag)
-  let dark = self.scheme(true, self.enforce_wcag)
   let base = @TailwindTokens.default_design_system()
     .extend_spec(name~, tokens_patch={
       ..@TailwindTokens.DesignTokensPatch::empty(),
-      light: Some(
-        preview_token_map(
-          light,
-          self.shape,
-          self.pinned_slots,
-          self.cvd_mode,
-          self.cvd_severity,
-        ),
-      ),
-      dark: Some(
-        preview_token_map(
-          dark,
-          self.shape,
-          self.pinned_slots,
-          self.cvd_mode,
-          self.cvd_severity,
-        ),
-      ),
+      light: Some(light_tokens),
+      dark: Some(dark_tokens),
     })
     .extend_spec(name~, tokens_patch=self.shape.to_patch())
     .extend_spec(name~, tokens_patch=self.extra_patch())
@@ -491,12 +506,36 @@ pub fn StudioConfig::to_design_spec(
 }
 
 ///|
-pub fn StudioConfig::to_semantic_spec(
+pub fn StudioConfig::to_design_spec(
   self : StudioConfig,
 ) -> @TailwindTokens.DesignSystemSpec {
-  let name = slugify(self.name)
   let light = self.scheme(false, self.enforce_wcag)
   let dark = self.scheme(true, self.enforce_wcag)
+  self.to_design_spec_from(
+    preview_token_map(
+      light,
+      self.shape,
+      self.pinned_slots,
+      self.cvd_mode,
+      self.cvd_severity,
+    ),
+    preview_token_map(
+      dark,
+      self.shape,
+      self.pinned_slots,
+      self.cvd_mode,
+      self.cvd_severity,
+    ),
+  )
+}
+
+///|
+fn StudioConfig::to_semantic_spec_from(
+  self : StudioConfig,
+  light : @ColorsDesign.SurfaceScheme,
+  dark : @ColorsDesign.SurfaceScheme,
+) -> @TailwindTokens.DesignSystemSpec {
+  let name = slugify(self.name)
   let base = @TailwindTokens.semantic_design_system(
     light_scheme=light,
     dark_scheme=dark,
@@ -509,27 +548,38 @@ pub fn StudioConfig::to_semantic_spec(
 }
 
 ///|
+pub fn StudioConfig::to_semantic_spec(
+  self : StudioConfig,
+) -> @TailwindTokens.DesignSystemSpec {
+  let light = self.scheme(false, self.enforce_wcag)
+  let dark = self.scheme(true, self.enforce_wcag)
+  self.to_semantic_spec_from(light, dark)
+}
+
+///|
 fn build_hue_ramp(
   name : String,
   seed : @Colors.Color,
   bg : @Colors.Color,
 ) -> HueRamp {
+  let seed_rgba = seed.to_rgba()
+  let bg_rgba = bg.to_rgba()
   let acc_scale = @ColorsDesign.generate_accessible_scale(
-    seed.to_rgba(),
-    bg.to_rgba(),
+    seed_rgba,
+    bg_rgba,
     name~,
   )
-  let accessible : Array[SwatchInfo] = []
+  let accessible : Array[SwatchInfo] = Array(capacity=acc_scale.steps.length())
   for step in acc_scale.steps {
-    accessible.push(swatch_from_color(step.name, step.color, bg))
+    accessible.push(swatch_from_accessible_step(step))
   }
-  let naive_colors = @ColorsDesign.hsl_naive_scale(seed.to_rgba(), steps=10)
+  let naive_colors = @ColorsDesign.hsl_naive_scale(seed_rgba, steps=10)
   let step_names = [
     "50", "100", "200", "300", "400", "500", "600", "700", "800", "900",
   ]
-  let naive_hsl : Array[SwatchInfo] = []
+  let naive_hsl : Array[SwatchInfo] = Array(capacity=naive_colors.length())
   for i, col in naive_colors {
-    naive_hsl.push(swatch_from_color(step_names[i], col, bg))
+    naive_hsl.push(swatch_from_color_with_bg(step_names[i], col, bg_rgba))
   }
   { name, seed_hex: seed.to_hex().to_lower(), accessible, naive_hsl, }
 }
@@ -582,16 +632,33 @@ fn fill_info(
 
 ///|
 pub fn compute_snapshot(cfg : StudioConfig) -> StudioSnapshot {
-  let scheme = cfg.scheme(cfg.is_dark, cfg.enforce_wcag)
+  let light_scheme = cfg.scheme(false, cfg.enforce_wcag)
+  let dark_scheme = cfg.scheme(true, cfg.enforce_wcag)
+  let scheme = if cfg.is_dark { dark_scheme } else { light_scheme }
+  let raw_seed = cfg.seed(cfg.is_dark, cfg.enforce_wcag)
   let active_seed = {
-    ..cfg.seed(cfg.is_dark, cfg.enforce_wcag),
+    ..raw_seed,
     surface: scheme.seed.surface,
     ink: scheme.seed.ink,
   }
   let surface = active_seed.surface
   let ink = active_seed.ink
-  let design = cfg.to_design_spec()
-  let semantic_design = cfg.to_semantic_spec()
+  let light_tokens = preview_token_map(
+    light_scheme,
+    cfg.shape,
+    cfg.pinned_slots,
+    cfg.cvd_mode,
+    cfg.cvd_severity,
+  )
+  let dark_tokens = preview_token_map(
+    dark_scheme,
+    cfg.shape,
+    cfg.pinned_slots,
+    cfg.cvd_mode,
+    cfg.cvd_severity,
+  )
+  let design = cfg.to_design_spec_from(light_tokens, dark_tokens)
+  let semantic_design = cfg.to_semantic_spec_from(light_scheme, dark_scheme)
   // Studio chrome (rail + workspace shell) mirrors the Web page: the edited
   // theme's *colours* on stock Tailwind shape, type and elevation. Only the
   // preview regions carry the full DesignSystemSpec.
@@ -603,15 +670,27 @@ pub fn compute_snapshot(cfg : StudioConfig) -> StudioSnapshot {
     @TailwindTokens.ContrastTarget::High => cfg.target
     _ => @TailwindTokens.ContrastTarget::Standard
   }
-  let chrome_tokens = @TailwindTokens.surface_scheme_to_token_map(
+  let can_reuse_scheme_for_chrome = cfg.enforce_wcag &&
+    cfg.target == chrome_target &&
+    raw_seed == active_seed &&
+    (match cfg.shape.surface {
+      @TailwindTokens.SurfaceStyle::Soft
+      | @TailwindTokens.SurfaceStyle::Tactile
+      | @TailwindTokens.SurfaceStyle::Pixel => true
+      _ => false
+    })
+  let chrome_scheme = if can_reuse_scheme_for_chrome {
+    scheme
+  } else {
     @TailwindTokens.apply_contrast_target(
       @ColorsDesign.generate_surface_scheme({
         ..active_seed,
         enforce_wcag: true,
       }),
       chrome_target,
-    ),
-  )
+    )
+  }
+  let chrome_tokens = @TailwindTokens.surface_scheme_to_token_map(chrome_scheme)
   let chrome_base = @TailwindTokens.default_design_system()
   let chrome_design = @UiKitSkinCore.with_base_parts(
     @TailwindTokens.DesignSystemSpec::new(
@@ -668,12 +747,18 @@ pub fn compute_snapshot(cfg : StudioConfig) -> StudioSnapshot {
   ]
 
   let accent_steps = hues[0].accessible
-  let accent_matrix : Array[Array[(Double, Double)]] = []
-  for r in 0..<accent_steps.length() {
-    let fg_col = parse_hex_or(accent_steps[r].hex, surface).to_rgba()
-    let row : Array[(Double, Double)] = []
-    for c in 0..<accent_steps.length() {
-      let bg_col = parse_hex_or(accent_steps[c].hex, surface).to_rgba()
+  let step_rgbas : Array[@Colors.Rgba] = Array(capacity=accent_steps.length())
+  for s in accent_steps {
+    step_rgbas.push(parse_hex_or(s.hex, surface).to_rgba())
+  }
+  let accent_matrix : Array[Array[(Double, Double)]] = Array(
+    capacity=step_rgbas.length(),
+  )
+  for r in 0..<step_rgbas.length() {
+    let fg_col = step_rgbas[r]
+    let row : Array[(Double, Double)] = Array(capacity=step_rgbas.length())
+    for c in 0..<step_rgbas.length() {
+      let bg_col = step_rgbas[c]
       row.push(
         (
           round2(@ColorsDesign.wcag_contrast(fg_col, bg_col)),
@@ -684,13 +769,7 @@ pub fn compute_snapshot(cfg : StudioConfig) -> StudioSnapshot {
     accent_matrix.push(row)
   }
 
-  let active_tokens = preview_token_map(
-    scheme,
-    cfg.shape,
-    cfg.pinned_slots,
-    cfg.cvd_mode,
-    cfg.cvd_severity,
-  )
+  let active_tokens = if cfg.is_dark { dark_tokens } else { light_tokens }
   let token_keys : Array[String] = []
   active_tokens.each(fn(k, _v) { token_keys.push(k) })
   token_keys.sort()

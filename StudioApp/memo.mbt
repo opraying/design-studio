@@ -55,7 +55,35 @@ priv struct SidebarProps {
 }
 
 ///|
-fn sidebar_props_eq(a : SidebarProps, b : SidebarProps) -> Bool {
+
+///|
+priv struct SidebarStatusPillsProps {
+  sheet_rules : Int32
+  sheet_bytes : Int32
+  compute_ms : Double
+}
+
+///|
+let sidebar_status_pills_comp : @Ui.UiEmitComp[
+  SidebarStatusPillsProps,
+  Unit,
+  StudioMsg,
+  StudioMsg,
+  @Ui.NoEnv,
+] = memo_section(
+  "StudioSidebarStatusPills",
+  fn(a, b) {
+    a.sheet_rules == b.sheet_rules &&
+    a.sheet_bytes == b.sheet_bytes &&
+    a.compute_ms == b.compute_ms
+  },
+  fn(_ctx, p) {
+    render_sidebar_status_pills(p.sheet_rules, p.sheet_bytes, p.compute_ms)
+  },
+)
+
+///|
+fn sidebar_body_props_eq(a : SidebarProps, b : SidebarProps) -> Bool {
   let ma = a.model
   let mb = b.model
   physical_equal(ma.config, mb.config) &&
@@ -66,12 +94,28 @@ fn sidebar_props_eq(a : SidebarProps, b : SidebarProps) -> Bool {
   ma.dirty == mb.dirty &&
   ma.studio_dark == mb.studio_dark &&
   ma.active_spring == mb.active_spring &&
-  ma.renaming == mb.renaming &&
-  ma.compute_ms == mb.compute_ms &&
-  ma.sheet_rules == mb.sheet_rules &&
-  ma.sheet_bytes == mb.sheet_bytes &&
-  ma.sheet_ms == mb.sheet_ms &&
-  (ma.viewport_w < 900.0) == (mb.viewport_w < 900.0)
+  ma.renaming == mb.renaming
+}
+
+///|
+let sidebar_body_comp : @Ui.UiEmitComp[
+  SidebarProps,
+  Unit,
+  StudioMsg,
+  StudioMsg,
+  @Ui.NoEnv,
+] = memo_section("StudioSidebarBody", sidebar_body_props_eq, fn(ctx, p) {
+  render_sidebar_body(ctx, p.model)
+})
+
+///|
+fn sidebar_props_eq(a : SidebarProps, b : SidebarProps) -> Bool {
+  sidebar_body_props_eq(a, b) &&
+  a.model.compute_ms == b.model.compute_ms &&
+  a.model.sheet_rules == b.model.sheet_rules &&
+  a.model.sheet_bytes == b.model.sheet_bytes &&
+  a.model.sheet_ms == b.model.sheet_ms &&
+  (a.model.viewport_w < 900.0) == (b.model.viewport_w < 900.0)
 }
 
 ///|
@@ -199,7 +243,7 @@ let scales_sec1_comp : @Ui.UiEmitComp[
   fn(a, b) {
     physical_equal(a.snapshot, b.snapshot) &&
     physical_equal(a.chart_hidden_hues, b.chart_hidden_hues) &&
-    a.viewport_w == b.viewport_w
+    scales_chart_scale(a.viewport_w) == scales_chart_scale(b.viewport_w)
   },
   fn(_ctx, p) {
     render_scales_sec1(p.snapshot, p.chart_hidden_hues, p.viewport_w)
@@ -380,7 +424,8 @@ fn scales_tab_props_eq(a : ScalesTabProps, b : ScalesTabProps) -> Bool {
   ma.token_filter == mb.token_filter &&
   ma.export_format == mb.export_format &&
   ma.import_json_text == mb.import_json_text &&
-  ma.viewport_w == mb.viewport_w
+  (ma.viewport_w < 900.0) == (mb.viewport_w < 900.0) &&
+  scales_chart_scale(ma.viewport_w) == scales_chart_scale(mb.viewport_w)
 }
 
 ///|

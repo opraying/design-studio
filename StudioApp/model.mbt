@@ -814,7 +814,18 @@ pub fn studio_app_with(
           }
         }
         SetSheetStats(rules, bytes, ms) =>
-          ctx.set({ ..m, sheet_rules: rules, sheet_bytes: bytes, sheet_ms: ms, })
+          if m.sheet_rules == rules &&
+            m.sheet_bytes == bytes &&
+            m.sheet_ms == ms {
+            ctx.set(m)
+          } else {
+            ctx.set({
+              ..m,
+              sheet_rules: rules,
+              sheet_bytes: bytes,
+              sheet_ms: ms,
+            })
+          }
         OpenSpringLab =>
           ctx.run_one(@UiNative.scroll_into_view(spring_lab_ref, margin=16.0))
         SetCvdMode(cvd_mode) =>

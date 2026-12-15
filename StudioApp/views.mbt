@@ -348,41 +348,45 @@ fn render_workspace(
     },
   ]
 
-  let dialog_content : @Ui.ViewNode[StudioMsg, @Ui.NoEnv] = @UiNative.box(
-    class="flex flex-col gap-2",
-    [
-      @UiNative.label(
-        "Replace the HOLT theme?",
-        class=@UiKitSkinCore.part_class(preview_ds, "card.title"),
+  if m.gallery_dialog_open {
+    let dialog_content : @Ui.ViewNode[StudioMsg, @Ui.NoEnv] = @UiNative.box(
+      class="flex flex-col gap-2",
+      [
+        @UiNative.label(
+          "Replace the HOLT theme?",
+          class=@UiKitSkinCore.part_class(preview_ds, "card.title"),
+        ),
+        @UiNative.paragraph(
+          "This overwrites design_system() in the migration branch. You can restore the previous spec from history.",
+          class="text-xs text-muted-foreground",
+        ),
+        @UiNative.box(class="flex flex-row justify-end gap-2 pt-2", [
+          @UiKitComponents.button(ctx, "Cancel", variant="outline", size="sm", on_press=fn(
+            _,
+          ) {
+            (m.dispatch_ref.val)(GallerySetDialogOpen(false))
+          }),
+          @UiKitComponents.button(
+            ctx,
+            "Confirm",
+            variant="primary",
+            size="sm",
+            on_press=fn(_) { (m.dispatch_ref.val)(GallerySetDialogOpen(false)) },
+          ),
+        ]),
+      ],
+    )
+    workspace_children.push(
+      @UiNative.dialog(
+        ctx,
+        dialog_content,
+        open=m.dialog_open_sig,
+        on_close=fn(_) { (m.dispatch_ref.val)(GallerySetDialogOpen(false)) },
+        testid="gallery-dialog",
+        key="ws-dialog",
       ),
-      @UiNative.paragraph(
-        "This overwrites design_system() in the migration branch. You can restore the previous spec from history.",
-        class="text-xs text-muted-foreground",
-      ),
-      @UiNative.box(class="flex flex-row justify-end gap-2 pt-2", [
-        @UiKitComponents.button(ctx, "Cancel", variant="outline", size="sm", on_press=fn(
-          _,
-        ) {
-          (m.dispatch_ref.val)(GallerySetDialogOpen(false))
-        }),
-        @UiKitComponents.button(ctx, "Confirm", variant="primary", size="sm", on_press=fn(
-          _,
-        ) {
-          (m.dispatch_ref.val)(GallerySetDialogOpen(false))
-        }),
-      ]),
-    ],
-  )
-  workspace_children.push(
-    @UiNative.dialog(
-      ctx,
-      dialog_content,
-      open=m.dialog_open_sig,
-      on_close=fn(_) { (m.dispatch_ref.val)(GallerySetDialogOpen(false)) },
-      testid="gallery-dialog",
-      key="ws-dialog",
-    ),
-  )
+    )
+  }
 
   if !m.toast_text.is_empty() {
     workspace_children.push(
