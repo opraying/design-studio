@@ -11,6 +11,7 @@
 | `cmd/Web/` | Browser DOM runner |
 | `cmd/Macos/` | AppKit runner, including `--smoke` |
 | `ColorStudio/` | Web color studio (DOM + Tailwind class contract). Reference for the ui-native app; not a CI target |
+| `mbt-app.toml` | Unified `mx` (`opraying/xtool`) app manifest (macOS / Web entries, capabilities, signing) |
 | `scripts/` | `ci.sh`, `check-fmt.sh`, `build-web.sh` |
 | `README.md`, `CHANGELOG.md` | Introduction and release notes |
 
@@ -28,8 +29,9 @@
 | # | Situation | Command (from repo root) | Forbidden substitutes |
 | --- | --- | --- | --- |
 | R1 | Formatting | `./scripts/check-fmt.sh` | `moon fmt --check` across `.mooncakes` |
-| R2 | Web bundle | `./scripts/build-web.sh` | committing `cmd/Web/studio-web.js` |
-| R3 | Full CI gate (**once** at end) | `./scripts/ci.sh` | skipping either target |
+| R2 | App check / pack / run / dev | `mx check` / `mx pack -t macos-arm64` / `mx run -t macos-arm64` / `mx dev` | manual `.app` / `Info.plist` assembly |
+| R3 | Web bundle | `./scripts/build-web.sh` | committing `cmd/Web/studio-web.js` |
+| R4 | Full CI gate (**once** at end) | `./scripts/ci.sh` | skipping either target |
 
 ## Guardrails
 
@@ -43,5 +45,5 @@
 
 ## Development & Release Workflow
 
-- **Daily loop**: Load workspace env → iterate across this app and upstream `opraying/*` packages → run app checks/smoke (`mbt-workspace app smoke <app>` or repo scripts) → commit.
+- **Daily loop**: Load workspace env → iterate across this app and upstream `opraying/*` packages → run `mx dev` / `mx run -t macos-arm64 -- --smoke` / `mx pack -t macos-universal` → commit.
 - **Releases**: Standalone end-user product (not published to the MoonBit registry). Never manually bump upstream `opraying/*` versions during dev; `mbt-workspace milestone consumers` validates this app against each new milestone in an isolated `MOON_WORK=off` worktree (`mbt-workspace/RELEASE_FLOW.md`).

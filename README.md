@@ -12,8 +12,21 @@ Cross-platform **Design System Studio** built cleanly on `opraying/ui`, `oprayin
 
 ## Commands
 
+Cross-platform building, packaging, live dev auto-restart, and pre-flight auditing are handled by **`mx`** (`opraying/xtool`) using [`mbt-app.toml`](mbt-app.toml):
+
 ```bash
-unset MOON_REGISTRY_API MOONCAKES_REGISTRY
+# Pre-flight manifest & artifact check
+mx check
+
+# Live watch + auto-restart on macOS
+mx dev -t macos-arm64
+
+# Build, pack (.app / .dmg / .pkg / macos-universal), and run
+mx pack -t macos-arm64 --release
+mx pack -t macos-universal -f dmg --release
+mx run -t macos-arm64 -- --smoke
+
+# Repo CI gate (native + js check/test)
 ./scripts/ci.sh
 ```
 
