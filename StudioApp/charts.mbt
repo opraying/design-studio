@@ -501,7 +501,7 @@ pub fn[Node] sync_studio_canvases(
         !motion_open ||
         (cache.last_viewport_w < 900.0) == (model.viewport_w < 900.0)
       )
-    Gallery => cache.last_viewport_w == model.viewport_w
+    Gallery => (cache.last_viewport_w < 900.0) == (model.viewport_w < 900.0)
     Showcase =>
       !motion_open ||
       (cache.last_viewport_w < 900.0) == (model.viewport_w < 900.0)

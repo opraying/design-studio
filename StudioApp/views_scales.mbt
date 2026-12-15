@@ -1277,7 +1277,12 @@ fn scales_chart_width_for(viewport_w : Double) -> Double {
   let ws = (viewport_w - sb).min(1440.0)
   let inner = ws - pad - 42.0
   let col = if viewport_w >= 1280.0 { (inner - 16.0) / 2.0 } else { inner }
-  (col - 34.0).max(120.0)
+  let raw = (col - 34.0).max(120.0)
+  if raw >= 460.0 {
+    460.0
+  } else {
+    ((raw / 64.0).floor() * 64.0).max(120.0)
+  }
 }
 
 ///|

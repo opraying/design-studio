@@ -444,6 +444,45 @@ fn parse_tab_arg(raw : String) -> @StudioApp.StudioTab {
 }
 
 ///|
+
+///|
+fn run_w3d_resize_probe(
+  surface : @UiAppKit.AppKitSurface,
+  root : @UiNativeReconciler.MountedNativeRoot[
+    Int32,
+    @StudioApp.StudioModel,
+    @StudioApp.StudioMsg,
+  ],
+  tab_label : String,
+  tab_testid : String,
+) -> Unit {
+  let win = surface.window()
+  if !tab_testid.is_empty() {
+    assert_cond(
+      surface.click_testid(tab_testid),
+      "w3d_bench_resize failed to click " + tab_testid,
+    )
+  }
+  win.set_content_size(@CoreFoundation.CGSize::new(1478.0, 945.0))
+  root.flush()
+  let live_nodes : Array[@UiHost.HostNode[Int32]] = []
+  collect_live_nodes(root.session().root_node(), live_nodes)
+  let t0 = now_ms()
+  for step in 1..<=10 {
+    let f = step.to_double() / 10.0
+    let w = 1478.0 - 178.0 * f
+    let h = 945.0 - 45.0 * f
+    win.set_content_size(@CoreFoundation.CGSize::new(w, h))
+  }
+  let elapsed_ms = now_ms() - t0
+  let avg_ms = elapsed_ms / 10.0
+  println(
+    "w3d_bench_resize[\{tab_label}] (10 steps 1478x945->1300x900, live_nodes=\{live_nodes.length()}): total=\{elapsed_ms}ms avg=\{avg_ms}ms/frame",
+  )
+  win.set_content_size(@CoreFoundation.CGSize::new(1478.0, 945.0))
+}
+
+///|
 fn schedule_automation(
   app : @AppKit.NSApplication,
   surface : @UiAppKit.AppKitSurface,
@@ -453,6 +492,7 @@ fn schedule_automation(
     @StudioApp.StudioMsg,
   ],
   smoke : Bool,
+  bench_resize : Bool,
   screenshot_path : String?,
   scroll_y : Double?,
   sidebar_scroll_y : Double?,
@@ -463,6 +503,15 @@ fn schedule_automation(
     0.08,
     false,
     block=fn(_t) {
+      if bench_resize {
+        run_w3d_resize_probe(surface, root, "Scales", "")
+        run_w3d_resize_probe(surface, root, "Gallery", "view-tab-gallery")
+        println("design-studio w3d bench-resize: PASS")
+        root.dispose()
+        surface.close()
+        app.stop_and_wake()
+        return
+      }
       if smoke {
         assert_cond(
           surface.node_by_testid("inspector-sidebar") is Some(_),
@@ -685,6 +734,7 @@ fn main {
   @UiAppKit.set_text_font_smoothing(false)
   let args = @env.args()
   let mut smoke = false
+  let mut bench_resize = false
   let mut preset_id = "material-tonal"
   let mut tab : @StudioApp.StudioTab = Scales
   let mut showcase_screen = "agent"
@@ -697,6 +747,7 @@ fn main {
   while i < args.length() {
     match args[i] {
       "--smoke" | "--smoke-test" => smoke = true
+      "--bench-resize" => bench_resize = true
       "--preset" =>
         if i + 1 < args.length() {
           i += 1
@@ -756,9 +807,9 @@ fn main {
     min_height=640.0,
     chromeless=true,
     // Captures and smoke run at the reference size even on a smaller display.
-    fit_screen=!smoke && screenshot_path is None,
+    fit_screen=!smoke && !bench_resize && screenshot_path is None,
   )
-  if smoke || screenshot_path is Some(_) {
+  if smoke || bench_resize || screenshot_path is Some(_) {
     // AppKit clamps a window to the screen it is shown on: capture on the
     // widest display so the reference width survives a portrait main screen.
     let mut widest : @AppKit.NSScreen? = None
@@ -865,7 +916,7 @@ fn main {
   }
 
   window.make_key_and_order_front()
-  if !smoke && screenshot_path is None {
+  if !smoke && !bench_resize && screenshot_path is None {
     app.activate()
   }
 
@@ -902,10 +953,10 @@ fn main {
       ),
     )
   }
-  if smoke || screenshot_path is Some(_) {
+  if smoke || bench_resize || screenshot_path is Some(_) {
     schedule_automation(
-      app, surface, root, smoke, screenshot_path, scroll_y, sidebar_scroll_y, sheet_dirty,
-      timers,
+      app, surface, root, smoke, bench_resize, screenshot_path, scroll_y, sidebar_scroll_y,
+      sheet_dirty, timers,
     )
   }
 
