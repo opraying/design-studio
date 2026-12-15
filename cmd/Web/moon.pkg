@@ -3,6 +3,7 @@ import {
   "opraying/js/JsRuntime",
   "opraying/ui-native/UiNative",
   "opraying/ui-native/UiNativeDom",
+  "opraying/ui-kit/UiKitSkinCore",
   "opraying/tailwind/Tailwind",
   "opraying/design-studio/StudioApp",
 }
