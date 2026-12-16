@@ -6,12 +6,12 @@ on:
   workflow_dispatch:
     inputs:
       targets:
-        description: "Targets to release ('auto' reads mx.toml [entry], or e.g. web,linux-x86_64,windows-x86_64)"
+        description: "Targets to release ('auto' reads mx.jsonc [entry], or e.g. web,linux-x86_64,windows-x86_64)"
         required: false
         type: string
         default: "auto"
       tag:
-        description: "Override release tag (e.g. v0.3.6; empty = current mx.toml version)"
+        description: "Override release tag (e.g. v0.3.6; empty = current mx.jsonc version)"
         required: false
         type: string
         default: ""
@@ -64,7 +64,7 @@ jobs:
         with:
           mode: status
 
-      - name: Consume changesets & bump mx.toml / moon.mod / CHANGELOG.md
+      - name: Consume changesets & bump mx.jsonc / moon.mod / CHANGELOG.md
         id: version
         if: steps.cs.outputs.has-changesets == 'true'
         uses: opraying/mbt-xtool/changeset@main
