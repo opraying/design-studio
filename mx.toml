@@ -12,6 +12,8 @@ copyright = "Copyright 2026 Opraying"
 [entry]
 model = "native"
 macos = "cmd/Macos"
+linux = "cmd/Linux"
+windows = "cmd/Windows"
 web = "cmd/Web"
 
 [capabilities]
@@ -23,9 +25,25 @@ signing = "adhoc"
 [apple.macos]
 min_os = "14.0"
 category = "public.app-category.graphics-design"
-formats = ["app"]
+formats = ["dmg"]
 hardened_runtime = false
 notarize = false
+
+[linux]
+min_glibc = "2.28"
+formats = ["tar.gz", "deb"]
+categories = ["Graphics", "Development"]
+startup_wm_class = "design-studio"
+
+[windows]
+ui_backend = "winui3"
+arch = "x86_64"
+min_os = "10.0.19041.0"
+formats = ["zip"]
+subsystem = "windows"
+winappsdk = "1.8"
+winappsdk_mode = "self-contained"
+winappsdk_profile = "ui"
 
 [web]
 formats = ["web"]

@@ -43,4 +43,6 @@ import {
   "opraying/devtools@0.2.16",
   "opraying/js@0.2.3",
   "opraying/objc2@0.9.10",
+  "opraying/linux@0.1.15",
+  "opraying/win32@0.1.22",
 }

@@ -6,12 +6,27 @@ on:
   workflow_dispatch:
     inputs:
       targets:
-        description: "Comma-separated mx targets to build and release"
+        description: "Targets to release ('auto' reads mx.toml [entry], or e.g. web,linux-x86_64,windows-x86_64)"
         required: false
         type: string
-        default: "web,macos-arm64"
+        default: "auto"
+      tag:
+        description: "Override release tag (e.g. v0.3.6; empty = current mx.toml version)"
+        required: false
+        type: string
+        default: ""
+      deploy_pages:
+        description: "Deploy Web preview to GitHub Pages (when web is built)"
+        required: false
+        type: boolean
+        default: true
+      prerelease:
+        description: "Mark GitHub Release as prerelease"
+        required: false
+        type: boolean
+        default: false
       force_release:
-        description: "Force building & publishing the current mx.toml version even if git tag already exists"
+        description: "Force building & publishing even if git tag already exists"
         required: false
         type: boolean
         default: false
@@ -85,11 +100,12 @@ jobs:
     if: needs.changeset.outputs.should_release == 'true'
     uses: opraying/mbt-xtool/.github/workflows/release-app.yml@main
     with:
-      tag: ${{ needs.changeset.outputs.tag }}
-      targets: ${{ github.event.inputs.targets || 'web,macos-arm64' }}
-      macos_format: dmg
-      deploy_pages: true
+      tag: ${{ github.event.inputs.tag || needs.changeset.outputs.tag }}
+      targets: ${{ github.event.inputs.targets || 'auto' }}
+      deploy_pages: ${{ github.event.inputs.deploy_pages != 'false' }}
+      prerelease: ${{ github.event.inputs.prerelease == 'true' }}
       create_release: true
+      accept_ms_license: true
       changelog_file: CHANGELOG.md
       moon_registry_url: ${{ github.event.inputs.moon_registry_url || vars.MOON_REGISTRY_URL }}
     secrets: inherit
