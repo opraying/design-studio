@@ -8,10 +8,10 @@ import {
   "opraying/tailwind/Tailwind",
   "opraying/devtools/Devtools" @devtools,
   "opraying/design-studio/StudioCore",
-  "opraying/ui-host/UiHost",
-  "opraying/ui-native/UiNative",
+  "opraying/ui-runtime/UiHost",
+  "opraying/ui-runtime/UiNative",
   "opraying/ui-native/UiAppKit",
-  "opraying/ui-native/UiNativeReconciler",
+  "opraying/ui-runtime/UiNativeReconciler",
   "opraying/ui-native/UiNativeDevtools",
   "opraying/ui-native/UiAppKitDevtools",
   "opraying/design-studio/StudioApp",
@@ -20,7 +20,7 @@ import {
 import {
   "opraying/fabric/Fabric",
   "opraying/devtools/Rpc" @rpc,
-  "opraying/ui-host/HostTesting",
+  "opraying/ui-runtime/HostTesting",
   "opraying/ui-host/HostAppKitTesting",
 } for "wbtest"
 

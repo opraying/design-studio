@@ -831,12 +831,20 @@ fn main {
     }
   }
   let hub = @UiNative.DeviceHub::new()
+  let design_hub = @UiNative.DesignHub::new()
   @StudioApp.set_studio_clock(now_ms)
   let (surface, root) = @UiAppKit.mount_window(
     window,
-    @StudioApp.studio_app_with(hub, preset_id~, tab~, showcase_screen~),
+    @StudioApp.studio_app_with(
+      hub,
+      design_hub~,
+      preset_id~,
+      tab~,
+      showcase_screen~,
+    ),
     (),
     device_hub=hub,
+    design_hub~,
     setup_session=fn(surf, sess) { @UiAppKit.register_canvas_view(surf, sess) },
   )
   let canvas_cache = @StudioApp.CanvasSyncCache::new()

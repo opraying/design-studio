@@ -1,6 +1,6 @@
 import {
   "opraying/linux/Gtk",
-  "opraying/ui-native/UiNative",
+  "opraying/ui-runtime/UiNative",
   "opraying/ui-native/UiGtk",
   "opraying/ui-host/HostGtk",
   "opraying/design-studio/StudioApp",

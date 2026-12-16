@@ -202,15 +202,15 @@ fn make_studio_skin(
 fn StudioModel::with_config(
   self : StudioModel,
   cfg : @StudioCore.StudioConfig,
-  hub : @UiNative.DeviceHub,
+  design_hub : @UiNative.DesignHub,
   preset_id~ : String = self.active_preset_id,
   dirty~ : Bool = true,
 ) -> StudioModel {
   let t0 = (studio_clock.val)()
   let snapshot = @StudioCore.compute_snapshot(cfg)
   let compute_ms = (studio_clock.val)() - t0
-  hub.set_scoped_design("preview", snapshot.design, dark=cfg.is_dark)
-  hub.set_scoped_design("chrome", snapshot.chrome_design, dark=cfg.is_dark)
+  design_hub.set_scoped_design_system("preview", snapshot.design, dark=cfg.is_dark)
+  design_hub.set_scoped_design_system("chrome", snapshot.chrome_design, dark=cfg.is_dark)
   self.skin_rev.val += 1
   let rev = self.skin_rev.val
   match self.preview_env_ref.env() {
@@ -322,17 +322,20 @@ fn parse_target_name(raw : String) -> @TailwindTokens.ContrastTarget {
 ///|
 pub fn studio_app(
   hub : @UiNative.DeviceHub,
+  design_hub? : @UiNative.DesignHub,
 ) -> @Ui.UiComp[Unit, StudioModel, StudioMsg, @Ui.NoEnv] {
-  studio_app_with(hub)
+  studio_app_with(hub, design_hub?)
 }
 
 ///|
 pub fn studio_app_with(
   hub : @UiNative.DeviceHub,
+  design_hub? : @UiNative.DesignHub,
   preset_id~ : String = "material-tonal",
   tab~ : StudioTab = Scales,
   showcase_screen~ : String = "agent",
 ) -> @Ui.UiComp[Unit, StudioModel, StudioMsg, @Ui.NoEnv] {
+  let dh = design_hub.unwrap_or_else(fn() { @UiNative.DesignHub::new() })
   let visited_scales = Ref(tab == Scales)
   let visited_gallery = Ref(tab == Gallery)
   let visited_showcase = Ref(tab == Showcase)
@@ -393,9 +396,9 @@ pub fn studio_app_with(
       let t0 = (studio_clock.val)()
       let snapshot = @StudioCore.compute_snapshot(cfg)
       let compute_ms = (studio_clock.val)() - t0
-      hub.set_design_system(snapshot.chrome_design)
-      hub.set_scoped_design("preview", snapshot.design, dark=cfg.is_dark)
-      hub.set_scoped_design("chrome", snapshot.chrome_design, dark=cfg.is_dark)
+      dh.set_design_system(snapshot.chrome_design)
+      dh.set_scoped_design_system("preview", snapshot.design, dark=cfg.is_dark)
+      dh.set_scoped_design_system("chrome", snapshot.chrome_design, dark=cfg.is_dark)
       let skin_rev : Ref[Int32] = Ref(1)
       let preview_env = @UiKitComponents.catalog_env(
         make_studio_skin(snapshot.design, skin_rev.val),
@@ -487,7 +490,7 @@ pub fn studio_app_with(
           match @StudioCore.find_preset_config(id) {
             Some(cfg) =>
               ctx.set({
-                ..m.with_config(cfg, hub, preset_id=id, dirty=false),
+                ..m.with_config(cfg, dh, preset_id=id, dirty=false),
                 selected_swatch: None,
               })
             None => ctx.set(m)
@@ -523,7 +526,7 @@ pub fn studio_app_with(
           let next = m.saved_themes.copy()
           next.push({ id, name: copy_name, config: copy_cfg, })
           ctx.set({
-            ..m.with_config(copy_cfg, hub, dirty=false),
+            ..m.with_config(copy_cfg, dh, dirty=false),
             saved_themes: next,
             toast_title: "Library",
             toast_text: "Saved copy \"\{copy_name}\"",
@@ -540,7 +543,7 @@ pub fn studio_app_with(
           match found {
             Some(cfg) =>
               ctx.set(
-                m.with_config(cfg, hub, preset_id=cfg.preset_id, dirty=false),
+                m.with_config(cfg, dh, preset_id=cfg.preset_id, dirty=false),
               )
             None => ctx.set(m)
           }
@@ -552,18 +555,18 @@ pub fn studio_app_with(
         ResetDefaults => {
           let cfg = @StudioCore.default_config()
           ctx.set({
-            ..m.with_config(cfg, hub, preset_id=cfg.preset_id, dirty=false),
+            ..m.with_config(cfg, dh, preset_id=cfg.preset_id, dirty=false),
             selected_swatch: None,
             chart_hidden_hues: Map([]),
             token_filter: "",
           })
         }
         SetPreviewDark(is_dark) =>
-          ctx.set(m.with_config({ ..m.config, is_dark, }, hub))
+          ctx.set(m.with_config({ ..m.config, is_dark, }, dh))
         ToggleStudioDark => {
           let next_dark = !m.config.is_dark
           ctx.set({
-            ..m.with_config({ ..m.config, is_dark: next_dark, }, hub),
+            ..m.with_config({ ..m.config, is_dark: next_dark, }, dh),
             studio_dark: next_dark,
           })
         }
@@ -571,18 +574,18 @@ pub fn studio_app_with(
           ctx.set(
             m.with_config(
               { ..m.config, enforce_wcag: !m.config.enforce_wcag, },
-              hub,
+              dh,
             ),
           )
         SetContrastTarget(raw) =>
           ctx.set(
-            m.with_config({ ..m.config, target: parse_target_name(raw), }, hub),
+            m.with_config({ ..m.config, target: parse_target_name(raw), }, dh),
           )
         SetSurfaceContrast(c) => {
           let clamped = c.max(0.0).min(100.0)
-          ctx.set(m.with_config({ ..m.config, contrast: clamped, }, hub))
+          ctx.set(m.with_config({ ..m.config, contrast: clamped, }, dh))
         }
-        SetThemeName(name) => ctx.set(m.with_config({ ..m.config, name, }, hub))
+        SetThemeName(name) => ctx.set(m.with_config({ ..m.config, name, }, dh))
         SetSeedHex(role, raw) => {
           let cfg = m.config
           let next_cfg = match role {
@@ -624,30 +627,30 @@ pub fn studio_app_with(
             "info" => { ..cfg, info: @StudioCore.parse_hex_or(raw, cfg.info), }
             _ => cfg
           }
-          ctx.set(m.with_config(next_cfg, hub))
+          ctx.set(m.with_config(next_cfg, dh))
         }
         PinPaletteSlot(slot, hex) => {
           let next_pinned = m.config.pinned_slots.copy()
           next_pinned[slot] = hex
           ctx.set(
-            m.with_config({ ..m.config, pinned_slots: next_pinned, }, hub),
+            m.with_config({ ..m.config, pinned_slots: next_pinned, }, dh),
           )
         }
         UnpinPaletteSlot(slot) => {
           let next_pinned = m.config.pinned_slots.copy()
           next_pinned.remove(slot)
           ctx.set(
-            m.with_config({ ..m.config, pinned_slots: next_pinned, }, hub),
+            m.with_config({ ..m.config, pinned_slots: next_pinned, }, dh),
           )
         }
         UnpinAllSlots =>
-          ctx.set(m.with_config({ ..m.config, pinned_slots: Map([]), }, hub))
+          ctx.set(m.with_config({ ..m.config, pinned_slots: Map([]), }, dh))
         SetSpacingUnit(unit) => {
           let next_shape : @TailwindTokens.ThemeShape = {
             ..m.config.shape,
             spacing_unit: unit.max(2.0).min(8.0),
           }
-          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, hub))
+          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, dh))
         }
         SetRadiusStyle(raw) => {
           let next_shape : @TailwindTokens.ThemeShape = {
@@ -657,7 +660,7 @@ pub fn studio_app_with(
           ctx.set(
             m.with_config(
               { ..m.config, shape: next_shape, radius_overrides: Map([]), },
-              hub,
+              dh,
             ),
           )
         }
@@ -667,7 +670,7 @@ pub fn studio_app_with(
             ..m.config.shape,
             radius_scale: clamped,
           }
-          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, hub))
+          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, dh))
         }
         SetCornerCurve(raw) => {
           let curve = @TailwindTokens.CornerCurve::parse(raw).unwrap_or(
@@ -677,28 +680,28 @@ pub fn studio_app_with(
             ..m.config.shape,
             corner_curve: curve,
           }
-          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, hub))
+          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, dh))
         }
         SetBorderWidth(bw) => {
           let next_shape : @TailwindTokens.ThemeShape = {
             ..m.config.shape,
             border_width: bw.max(0.0).min(4.0),
           }
-          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, hub))
+          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, dh))
         }
         SetShadowStrength(ss) => {
           let next_shape : @TailwindTokens.ThemeShape = {
             ..m.config.shape,
             shadow_strength: ss.max(0.0).min(3.0),
           }
-          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, hub))
+          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, dh))
         }
         SetSurfaceStyle(raw) => {
           let next_shape : @TailwindTokens.ThemeShape = {
             ..m.config.shape,
             surface: @TailwindTokens.SurfaceStyle::parse(raw),
           }
-          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, hub))
+          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, dh))
         }
         SetTexture(raw) => {
           let tex = @TailwindTokens.SurfaceTexture::parse(raw)
@@ -706,40 +709,40 @@ pub fn studio_app_with(
             ..m.config.shape,
             texture: tex,
           }
-          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, hub))
+          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, dh))
         }
         SetFontSans(font_sans) => {
           let next_shape : @TailwindTokens.ThemeShape = {
             ..m.config.shape,
             font_sans,
           }
-          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, hub))
+          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, dh))
         }
         SetFontMono(font_mono) => {
           let next_shape : @TailwindTokens.ThemeShape = {
             ..m.config.shape,
             font_mono,
           }
-          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, hub))
+          ctx.set(m.with_config({ ..m.config, shape: next_shape, }, dh))
         }
         SetTypeScale(ts) =>
           ctx.set(
             m.with_config(
               { ..m.config, type_scale: ts.max(0.85).min(1.25), },
-              hub,
+              dh,
             ),
           )
         SetTypeLeading(tl) =>
           ctx.set(
             m.with_config(
               { ..m.config, type_leading: tl.max(1.2).min(1.8), },
-              hub,
+              dh,
             ),
           )
         SetDuration(key, ms) => {
           let next = m.config.durations.copy()
           next[key] = ms.max(40.0).min(1000.0)
-          ctx.set(m.with_config({ ..m.config, durations: next, }, hub))
+          ctx.set(m.with_config({ ..m.config, durations: next, }, dh))
         }
         // Web: the chips pick which spring the sliders edit (`ui.spring`).
         SetSpringPreset(kind) => ctx.set({ ..m, active_spring: kind, })
@@ -755,7 +758,7 @@ pub fn studio_app_with(
           }
           let next = m.config.springs.copy()
           next[key] = tuned
-          ctx.set(m.with_config({ ..m.config, springs: next, }, hub))
+          ctx.set(m.with_config({ ..m.config, springs: next, }, dh))
         }
         StartRename(id) => {
           let mut name = ""
@@ -789,7 +792,7 @@ pub fn studio_app_with(
                   }
                 })
                 let base = if was_active {
-                  m.with_config({ ..m.config, name, }, hub, dirty=false)
+                  m.with_config({ ..m.config, name, }, dh, dirty=false)
                 } else {
                   m
                 }
@@ -829,12 +832,12 @@ pub fn studio_app_with(
         OpenSpringLab =>
           ctx.run_one(@UiNative.scroll_into_view(spring_lab_ref, margin=16.0))
         SetCvdMode(cvd_mode) =>
-          ctx.set(m.with_config({ ..m.config, cvd_mode, }, hub))
+          ctx.set(m.with_config({ ..m.config, cvd_mode, }, dh))
         SetCvdSeverity(sev) =>
           ctx.set(
             m.with_config(
               { ..m.config, cvd_severity: sev.max(0.0).min(1.0), },
-              hub,
+              dh,
             ),
           )
         SetTab(next_tab) => {
@@ -919,7 +922,7 @@ pub fn studio_app_with(
           match m.config.import_from_json(m.import_json_text) {
             Some(next_cfg) =>
               ctx.set({
-                ..m.with_config(next_cfg, hub, dirty=true),
+                ..m.with_config(next_cfg, dh, dirty=true),
                 toast_title: "Import",
                 toast_text: "Imported theme \"\{next_cfg.name}\"",
               })

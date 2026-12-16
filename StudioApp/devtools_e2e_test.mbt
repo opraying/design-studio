@@ -55,6 +55,7 @@ fn studio_call_rpc_exit(
 ///|
 test "Design Studio headless UiHostDevtools E2E: InputTape, step_frame, audit, parity, WorkMeter, Diagnostics & DevStats" {
   let hub = @UiNative.DeviceHub::new()
+  let design_hub = @UiNative.DesignHub::new()
   hub.set_dimensions({ width: 1280.0, height: 800.0, scale: 2.0, })
   let host = @UiNativeTesting.MockNativeHost::new(
     viewport_w=1280.0,
@@ -63,9 +64,10 @@ test "Design Studio headless UiHostDevtools E2E: InputTape, step_frame, audit, p
   )
   let root = @UiNativeReconciler.mount_root(
     host.host_ops(),
-    @StudioApp.studio_app(hub),
+    @StudioApp.studio_app(hub, design_hub~),
     (),
     device=hub,
+    design_hub~,
     setup_session=fn(sess) { @UiNativeTesting.register_canvas_view(host, sess) },
   )
   let sess = root.session()

@@ -13,13 +13,15 @@ fn main {
       let win = @Microsoft_UI_Xaml.IWindow::query(win_raw)
       win.set_title("Design Studio")
       let hub = @UiNative.DeviceHub::new()
+      let design_hub = @UiNative.DesignHub::new()
       let (surface, root) = @UiWinUI3.mount_window(
         win,
-        @StudioApp.studio_app(hub),
+        @StudioApp.studio_app(hub, design_hub~),
         (),
         width=1440.0,
         height=900.0,
         device_hub=hub,
+        design_hub~,
         setup_session=fn(surf, sess) {
           @HostWinUI3.register_canvas_view(surf, sess)
         },

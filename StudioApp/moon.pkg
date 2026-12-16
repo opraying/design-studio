@@ -2,12 +2,12 @@ import {
   "opraying/reactive/Reactive",
   "opraying/ui/Ui",
   "opraying/tailwind/TailwindTokens",
-  "opraying/ui-host/UiCanvas",
-  "opraying/ui-host/UiHost",
+  "opraying/ui-core/UiCanvas",
+  "opraying/ui-runtime/UiHost",
   "opraying/ui-kit/UiKitAuthoring",
   "opraying/ui-kit/UiKitComponents",
   "opraying/ui-kit/UiKitSkinCore",
-  "opraying/ui-native/UiNative",
+  "opraying/ui-runtime/UiNative",
   "opraying/design-studio/StudioCore",
 }
 
@@ -16,9 +16,9 @@ import {
   "opraying/devtools/Devtools" @devtools,
   "opraying/devtools/Rpc" @rpc,
   "opraying/fabric/Fabric",
-  "opraying/ui-host/HostTesting",
-  "opraying/ui-native/UiNativeTesting",
-  "opraying/ui-native/UiNativeReconciler",
+  "opraying/ui-runtime/HostTesting",
+  "opraying/ui-runtime/UiNativeTesting",
+  "opraying/ui-runtime/UiNativeReconciler",
 } for "test"
 
 supported_targets = "native+js"

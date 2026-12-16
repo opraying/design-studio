@@ -8,12 +8,19 @@ test "Design Studio macOS AppKit 6-frame FilmRecorder offscreen capture + pixel 
     height=800.0,
   )
   let hub = @UiNative.DeviceHub::new()
+  let design_hub = @UiNative.DesignHub::new()
   hub.set_dimensions({ width: 1280.0, height: 800.0, scale: 2.0, })
   let root = @UiNativeReconciler.mount_root(
     surface.host_ops(),
-    @StudioApp.studio_app_with(hub, preset_id="cupertino-glass", tab=Scales),
+    @StudioApp.studio_app_with(
+      hub,
+      design_hub~,
+      preset_id="cupertino-glass",
+      tab=Scales,
+    ),
     (),
     device=hub,
+    design_hub~,
     setup_session=fn(sess) { @UiAppKit.register_canvas_view(surface, sess) },
   )
   let sess = root.session()

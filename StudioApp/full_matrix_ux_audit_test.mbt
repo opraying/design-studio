@@ -1,6 +1,7 @@
 ///|
 test "Design Studio 16-preset x Light/Dark x viewport full UX matrix audit" {
   let hub = @UiNative.DeviceHub::new()
+  let design_hub = @UiNative.DesignHub::new()
   hub.set_dimensions({ width: 1280.0, height: 800.0, scale: 2.0, })
   let host = @UiNativeTesting.MockNativeHost::new(
     viewport_w=1280.0,
@@ -9,9 +10,10 @@ test "Design Studio 16-preset x Light/Dark x viewport full UX matrix audit" {
   )
   let root = @UiNativeReconciler.mount_root(
     host.host_ops(),
-    @StudioApp.studio_app(hub),
+    @StudioApp.studio_app(hub, design_hub~),
     (),
     device=hub,
+    design_hub~,
     setup_session=fn(sess) { @UiNativeTesting.register_canvas_view(host, sess) },
   )
   let sess = root.session()

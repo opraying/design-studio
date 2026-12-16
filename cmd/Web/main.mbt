@@ -22,11 +22,12 @@ fn main {
     }
   }
   let hub = @UiNative.DeviceHub::new()
+  let design_hub = @UiNative.DesignHub::new()
   @StudioApp.set_studio_clock(js_now)
   let (surface, root) = @UiNativeDom.mount_css_native(
     doc,
     container,
-    @StudioApp.studio_app(hub),
+    @StudioApp.studio_app(hub, design_hub~),
     (),
     device_hub=hub,
     setup_session=fn(surf, sess) {

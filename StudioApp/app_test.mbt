@@ -1,19 +1,21 @@
 ///|
 test "StudioApp mounts, switches presets/tabs/scales/gallery/showcase, saves/pins/simulates CVD, and isolates theme_scope" {
   let hub = @UiNative.DeviceHub::new()
-  let comp = @StudioApp.studio_app(hub)
+  let design_hub = @UiNative.DesignHub::new()
+  let comp = @StudioApp.studio_app(hub, design_hub~)
   let host = @UiNativeTesting.MockNativeHost::new()
   let root = @UiNativeReconciler.mount_root(
     host.host_ops(),
     comp,
     (),
     device=hub,
+    design_hub~,
     setup_session=fn(sess) { @UiNativeTesting.register_canvas_view(host, sess) },
   )
 
   // Default preset is Material 3 ("material-tonal")
   assert_eq(root.model().active_preset_id, "material-tonal")
-  assert_true(hub.scoped_design("preview") is Some(_))
+  assert_true(design_hub.scoped_design_system("preview") is Some(_))
   assert_true(host.node_by_testid("inspector-sidebar") is Some(_))
   assert_true(host.node_by_testid("preview-workspace") is Some(_))
   assert_true(host.node_by_testid("tab-content-scales") is Some(_))
@@ -32,7 +34,7 @@ test "StudioApp mounts, switches presets/tabs/scales/gallery/showcase, saves/pin
   assert_true(root.model().config.is_dark)
   let sidebar_vis_after = host.visuals_of(sidebar_id).unwrap()
   let preview_vis_after = host.visuals_of(preview_id).unwrap()
-  assert_true(hub.scoped_design("chrome") is Some(_))
+  assert_true(design_hub.scoped_design_system("chrome") is Some(_))
   assert_true(
     sidebar_vis_before.view.background != sidebar_vis_after.view.background,
   )
@@ -163,18 +165,20 @@ test "StudioApp mounts, switches presets/tabs/scales/gallery/showcase, saves/pin
 ///|
 test "Motion sliders edit the selected spring; saved themes rename inline; live stats and viewport reach the view" {
   let hub = @UiNative.DeviceHub::new()
+  let design_hub = @UiNative.DesignHub::new()
   let clock : Ref[Double] = Ref(0.0)
   @StudioApp.set_studio_clock(fn() {
     clock.val += 2.5
     clock.val
   })
-  let comp = @StudioApp.studio_app(hub)
+  let comp = @StudioApp.studio_app(hub, design_hub~)
   let host = @UiNativeTesting.MockNativeHost::new()
   let root = @UiNativeReconciler.mount_root(
     host.host_ops(),
     comp,
     (),
     device=hub,
+    design_hub~,
     setup_session=fn(sess) { @UiNativeTesting.register_canvas_view(host, sess) },
   )
   // compute_snapshot is timed with the host clock.
@@ -230,13 +234,15 @@ test "Motion sliders edit the selected spring; saved themes rename inline; live 
 test "Signature Style pointer feedback: lift / press offsets and press scale reach button visuals" {
   let probe = fn(preset_id : String) {
     let hub = @UiNative.DeviceHub::new()
-    let comp = @StudioApp.studio_app_with(hub, preset_id~, tab=Gallery)
+    let design_hub = @UiNative.DesignHub::new()
+    let comp = @StudioApp.studio_app_with(hub, design_hub~, preset_id~, tab=Gallery)
     let host = @UiNativeTesting.MockNativeHost::new()
     let root = @UiNativeReconciler.mount_root(
       host.host_ops(),
       comp,
       (),
       device=hub,
+      design_hub~,
       setup_session=fn(sess) {
         @UiNativeTesting.register_canvas_view(host, sess)
       },
@@ -290,13 +296,15 @@ test "Ambient canvas, texture overlay and the solver's white-kept tag reach the 
     scope : String,
   ) {
     let hub = @UiNative.DeviceHub::new()
-    let comp = @StudioApp.studio_app_with(hub, preset_id~, tab~)
+    let design_hub = @UiNative.DesignHub::new()
+    let comp = @StudioApp.studio_app_with(hub, design_hub~, preset_id~, tab~)
     let host = @UiNativeTesting.MockNativeHost::new()
     let root = @UiNativeReconciler.mount_root(
       host.host_ops(),
       comp,
       (),
       device=hub,
+      design_hub~,
       setup_session=fn(sess) {
         @UiNativeTesting.register_canvas_view(host, sess)
       },
@@ -373,8 +381,9 @@ fn non_intentional_layout_issues(
 ///|
 test "UiCanvas HDB1 vector charts render non-zero RGBA pixels across Scales, Gallery, and Sidebar Motion" {
   let hub = @UiNative.DeviceHub::new()
+  let design_hub = @UiNative.DesignHub::new()
   hub.set_dimensions({ width: 1280.0, height: 820.0, scale: 2.0, })
-  let comp = @StudioApp.studio_app(hub)
+  let comp = @StudioApp.studio_app(hub, design_hub~)
   let host = @UiNativeTesting.MockNativeHost::new(
     viewport_w=1280.0,
     viewport_h=820.0,
@@ -386,6 +395,7 @@ test "UiCanvas HDB1 vector charts render non-zero RGBA pixels across Scales, Gal
     comp,
     (),
     device=hub,
+    design_hub~,
     setup_session=fn(sess) { @UiNativeTesting.register_canvas_view(host, sess) },
   )
   let sess = root.session()
@@ -435,8 +445,9 @@ test "UiCanvas HDB1 vector charts render non-zero RGBA pixels across Scales, Gal
 ///|
 test "audit_layout_tree reports zero real overflows across Scales, Gallery, and Showcase" {
   let hub = @UiNative.DeviceHub::new()
+  let design_hub = @UiNative.DesignHub::new()
   hub.set_dimensions({ width: 1280.0, height: 820.0, scale: 2.0, })
-  let comp = @StudioApp.studio_app(hub)
+  let comp = @StudioApp.studio_app(hub, design_hub~)
   let host = @UiNativeTesting.MockNativeHost::new(
     viewport_w=1280.0,
     viewport_h=820.0,
@@ -447,6 +458,7 @@ test "audit_layout_tree reports zero real overflows across Scales, Gallery, and 
     comp,
     (),
     device=hub,
+    design_hub~,
     setup_session=fn(sess) { @UiNativeTesting.register_canvas_view(host, sess) },
   )
   let sess = root.session()
@@ -501,8 +513,9 @@ test "audit_layout_tree reports zero real overflows across Scales, Gallery, and 
 ///|
 test "Keyed swatch click and memoized toggles avoid full subtree rebuilds while staying reactive" {
   let hub = @UiNative.DeviceHub::new()
+  let design_hub = @UiNative.DesignHub::new()
   hub.set_dimensions({ width: 1280.0, height: 820.0, scale: 2.0, })
-  let comp = @StudioApp.studio_app(hub)
+  let comp = @StudioApp.studio_app(hub, design_hub~)
   let host = @UiNativeTesting.MockNativeHost::new(
     viewport_w=1280.0,
     viewport_h=820.0,
@@ -513,6 +526,7 @@ test "Keyed swatch click and memoized toggles avoid full subtree rebuilds while 
     comp,
     (),
     device=hub,
+    design_hub~,
     setup_session=fn(sess) { @UiNativeTesting.register_canvas_view(host, sess) },
   )
 
@@ -563,6 +577,7 @@ test "Keyed swatch click and memoized toggles avoid full subtree rebuilds while 
 test "Unparked keep_alive tabs restyle accent and radius to match fresh mount" {
   // Direction 1: park Gallery while on Scales, mutate same-mode accent + radius, then unpark Gallery.
   let hub = @UiNative.DeviceHub::new()
+  let design_hub = @UiNative.DesignHub::new()
   hub.set_dimensions({ width: 1280.0, height: 820.0, scale: 2.0, })
   let host = @UiNativeTesting.MockNativeHost::new(
     viewport_w=1280.0,
@@ -571,9 +586,15 @@ test "Unparked keep_alive tabs restyle accent and radius to match fresh mount" {
   )
   let root = @UiNativeReconciler.mount_root(
     host.host_ops(),
-    @StudioApp.studio_app_with(hub, preset_id="cupertino-glass", tab=Scales),
+    @StudioApp.studio_app_with(
+      hub,
+      design_hub~,
+      preset_id="cupertino-glass",
+      tab=Scales,
+    ),
     (),
     device=hub,
+    design_hub~,
     setup_session=fn(sess) { @UiNativeTesting.register_canvas_view(host, sess) },
   )
   root.send(SetTab(Gallery))
@@ -602,6 +623,7 @@ test "Unparked keep_alive tabs restyle accent and radius to match fresh mount" {
     .unwrap().view
 
   let fresh_gal_hub = @UiNative.DeviceHub::new()
+  let fresh_gal_design = @UiNative.DesignHub::new()
   fresh_gal_hub.set_dimensions({ width: 1280.0, height: 820.0, scale: 2.0, })
   let fresh_gal_host = @UiNativeTesting.MockNativeHost::new(
     viewport_w=1280.0,
@@ -612,11 +634,13 @@ test "Unparked keep_alive tabs restyle accent and radius to match fresh mount" {
     fresh_gal_host.host_ops(),
     @StudioApp.studio_app_with(
       fresh_gal_hub,
+      design_hub=fresh_gal_design,
       preset_id="cupertino-glass",
       tab=Gallery,
     ),
     (),
     device=fresh_gal_hub,
+    design_hub=fresh_gal_design,
     setup_session=fn(sess) {
       @UiNativeTesting.register_canvas_view(fresh_gal_host, sess)
     },
@@ -645,6 +669,7 @@ test "Unparked keep_alive tabs restyle accent and radius to match fresh mount" {
     .unwrap().view
 
   let fresh_sc_hub = @UiNative.DeviceHub::new()
+  let fresh_sc_design = @UiNative.DesignHub::new()
   fresh_sc_hub.set_dimensions({ width: 1280.0, height: 820.0, scale: 2.0, })
   let fresh_sc_host = @UiNativeTesting.MockNativeHost::new(
     viewport_w=1280.0,
@@ -655,11 +680,13 @@ test "Unparked keep_alive tabs restyle accent and radius to match fresh mount" {
     fresh_sc_host.host_ops(),
     @StudioApp.studio_app_with(
       fresh_sc_hub,
+      design_hub=fresh_sc_design,
       preset_id="cupertino-glass",
       tab=Scales,
     ),
     (),
     device=fresh_sc_hub,
+    design_hub=fresh_sc_design,
     setup_session=fn(sess) {
       @UiNativeTesting.register_canvas_view(fresh_sc_host, sess)
     },

@@ -13,6 +13,7 @@ test "Design Studio real full-app light_audit, layout cache parity across resize
     ],
   ) {
     let hub = @UiNative.DeviceHub::new()
+    let design_hub = @UiNative.DesignHub::new()
     hub.set_dimensions({ width: w, height: h, scale: 2.0, })
     let host = @UiNativeTesting.MockNativeHost::new(
       viewport_w=w,
@@ -21,9 +22,10 @@ test "Design Studio real full-app light_audit, layout cache parity across resize
     )
     let root = @UiNativeReconciler.mount_root(
       host.host_ops(),
-      @StudioApp.studio_app(hub),
+      @StudioApp.studio_app(hub, design_hub~),
       (),
       device=hub,
+      design_hub~,
       setup_session=fn(sess) {
         @UiNativeTesting.register_canvas_view(host, sess)
       },

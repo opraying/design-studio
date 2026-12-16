@@ -8,11 +8,13 @@ fn main {
     win.set_title("Design Studio")
     win.set_default_size(1440, 900)
     let hub = @UiNative.DeviceHub::new()
+    let design_hub = @UiNative.DesignHub::new()
     let (surface, root) = @UiGtk.mount_window(
       win.as_gtk_window(),
-      @StudioApp.studio_app(hub),
+      @StudioApp.studio_app(hub, design_hub~),
       (),
       device_hub=hub,
+      design_hub~,
       setup_session=fn(surf, sess) { @HostGtk.register_canvas_view(surf, sess) },
     )
     let canvas_cache = @StudioApp.CanvasSyncCache::new()

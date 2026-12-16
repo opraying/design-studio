@@ -1,7 +1,7 @@
 import {
   "opraying/win32/Microsoft_UI_Xaml",
   "opraying/win32/Roapi",
-  "opraying/ui-native/UiNative",
+  "opraying/ui-runtime/UiNative",
   "opraying/ui-native/UiWinUI3",
   "opraying/ui-host/HostWinUI3",
   "opraying/design-studio/StudioApp",
