@@ -1,0 +1,19 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opraying/mbt-xtool/setup@main
+        with:
+          install-moon: "true"
+      - name: Format & Check
+        run: |
+          moon fmt --check
+          mx check

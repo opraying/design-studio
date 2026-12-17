@@ -1,0 +1,12 @@
+pre-commit:
+  parallel: false
+  commands:
+    fmt:
+      glob: "*.mbt"
+      run: export PATH="$HOME/.moon/bin:$PATH"; moon fmt --check {staged_files}
+    check:
+      glob: "*.{mbt,mbti,pkg,mod,jsonc}"
+      run: |
+        export PATH="$HOME/.moon/bin:$HOME/.local/bin:$PATH"
+        moon check --deny-warn
+        if command -v mx >/dev/null 2>&1; then mx check; fi
