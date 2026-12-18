@@ -1,6 +1,6 @@
-# design-studio
+# example-design-studio
 
-`opraying/design-studio` (`native+js`) is the Design System Studio app. It depends on `opraying/ui`, `ui-kit`, `ui-native`, `tailwind`, and `colors`. `StudioCore` and `StudioApp` stay free of platform FFI.
+Standalone example under `mbt-examples/` (`opraying/design-studio`, `native+js`). It is the Design System Studio app and depends on `opraying/ui`, `ui-kit`, `ui-native`, `tailwind`, and `colors`. `StudioCore` and `StudioApp` stay free of platform FFI. Build and release independently of `boom/holt` and `boom/studio`.
 
 ## Layout
 
@@ -46,4 +46,4 @@
 ## Development & Release Workflow
 
 - **Daily loop**: Load workspace env → iterate across this app and upstream `opraying/*` packages → run `mx dev` / `mx run -t macos-arm64 -- --smoke` / `mx pack -t macos-universal` → commit.
-- **Releases**: Standalone end-user product (not published to the MoonBit registry). Never manually bump upstream `opraying/*` versions during dev; `mbt-workspace milestone consumers` validates this app against each new milestone in an isolated `MOON_WORK=off` worktree (`mbt-workspace/RELEASE_FLOW.md`).
+- **Releases**: Example app (not published to the MoonBit registry). Never manually bump upstream `opraying/*` versions during dev; `mbt-workspace milestone consumers` validates this app against each new milestone in an isolated `MOON_WORK=off` worktree (`mbt-workspace/RELEASE_FLOW.md`).

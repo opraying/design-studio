@@ -1,5 +1,5 @@
 {
-  description = "design-studio — cross-platform design system studio (native + js)";
+  description = "example-design-studio — cross-platform design system studio example (native + js)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/ef34387ddd751e1ab8857adf4676492d32eb24ec";

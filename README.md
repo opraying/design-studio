@@ -1,6 +1,6 @@
-# opraying/design-studio
+# example-design-studio
 
-Cross-platform **Design System Studio** built cleanly on `opraying/ui`, `opraying/ui-kit`, `opraying/ui-native`, `opraying/tailwind`, and `opraying/colors` (`native + js`, single codebase running on macOS AppKit & Web DOM).
+Standalone example (`opraying/design-studio`) under `mbt-examples/`. Cross-platform **Design System Studio** built cleanly on `opraying/ui`, `opraying/ui-kit`, `opraying/ui-native`, `opraying/tailwind`, and `opraying/colors` (`native + js`, single codebase running on macOS AppKit & Web DOM).
 
 ## Architecture
 
