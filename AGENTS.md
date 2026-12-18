@@ -1,6 +1,6 @@
 # example-design-studio
 
-Standalone example under `mbt-examples/` (`opraying/design-studio`, `native+js`). It is the Design System Studio app and depends on `opraying/ui`, `ui-kit`, `ui-native`, `tailwind`, and `colors`. `StudioCore` and `StudioApp` stay free of platform FFI. Build and release independently of `boom/holt` and `boom/studio`.
+Standalone example under `mbt-examples/` (`opraying/design-studio`, `native+js`). It is the Design System Studio app and depends on `opraying/ui`, `ui-kit`, `ui-native`, `tailwind`, and `colors`. `StudioCore` and `StudioApp` stay free of platform FFI. Build and release independently of `boom/holt` and `verx/studio`.
 
 ## Layout
 
