@@ -916,11 +916,12 @@ fn[PProps] gal_forms_slider(
         ]),
         @UiKitComponents.slider(
           ctx,
-          value=slider,
+          value=@Ui.Bind::of(slider, fn(v) {
+            (dispatch_ref.val)(GallerySetSlider(v))
+          }),
           min=0.0,
           max=100.0,
           label="Sampling temperature",
-          on_change=fn(v) { (dispatch_ref.val)(GallerySetSlider(v)) },
           testid="gallery-slider",
         ),
       ]),

@@ -143,14 +143,17 @@ fn[PProps] sb_range(
   testid? : String,
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
   let _ = step
+  // The model value is bound (spec v11 §0.3): a change goes through update.
   @UiKitComponents.slider(
     ctx,
-    value~,
+    value?=on_change.map(fn(f) {
+      @Ui.Bind::of(value, fn(v) { (dispatch_ref.val)(f(v)) })
+    }),
+    initial=value,
     min~,
     max~,
     disabled~,
     label~,
-    on_change?=on_change.map(fn(f) { fn(v) { (dispatch_ref.val)(f(v)) } }),
     testid?,
     class="h-4 my-0.5",
   )
