@@ -911,10 +911,11 @@ fn render_tokens_section(m : StudioModel) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] 
           sc_heading(
             "5. Semantic Tokens", "All generated Tailwind v4 / shadcn tokens for the active mode, measured against the surface. Click any token to inspect.",
           ),
-          @UiNative.input(
-            value=m.token_filter,
+          @UiKitComponents.input(
+            value=@Ui.Bind::of(m.token_filter, fn(v) {
+              (m.dispatch_ref.val)(SetTokenFilter(v))
+            }),
             placeholder="Filter tokens…",
-            on_input=fn(v) { (m.dispatch_ref.val)(SetTokenFilter(v)) },
             testid="token-filter-input",
             class="w-[200px] px-3 py-1.5 rounded-lg bg-control text-foreground border border-border text-xs outline-none focus:ring-2 focus:ring-ring",
           ),
@@ -1218,7 +1219,7 @@ fn render_export_section(m : StudioModel) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] 
               ),
             ],
           ),
-          @UiNative.text_area(
+          @UiKitComponents.text_area(
             value=@Ui.Bind::of(m.import_json_text, fn(v) {
               (m.dispatch_ref.val)(SetImportJson(v))
             }),

@@ -165,7 +165,7 @@ fn gal_badge(
   text : String,
   tone : String,
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
-  @UiNative.badge(label=text, tone~)
+  @UiKitComponents.badge(label=text, tone~)
 }
 
 ///|
@@ -175,7 +175,7 @@ fn gal_status(
   tone : String,
   extra~ : String = "",
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
-  @UiNative.badge(label=text, tone="\{tone}-soft", dot=true, class=extra)
+  @UiKitComponents.badge(label=text, tone="\{tone}-soft", dot=true, class=extra)
 }
 
 ///|
@@ -610,7 +610,7 @@ fn[PProps] gal_buttons(
         gal_status("Degraded", "warning"),
         gal_status("Down", "destructive"),
         gal_status("Syncing", "info"),
-        @UiNative.kbd(text="⌘K", class="px-1.5"),
+        @UiKitComponents.kbd(text="⌘K", class="px-1.5"),
       ]),
     ]),
   ])

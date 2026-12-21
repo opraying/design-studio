@@ -375,7 +375,7 @@ fn render_workspace(
       ],
     )
     workspace_children.push(
-      @UiNative.dialog(
+      @UiKitComponents.dialog(
         dialog_content,
         open=@Ui.Bind::signal(m.dialog_open_sig),
         on_close=fn(_) { (m.dispatch_ref.val)(GallerySetDialogOpen(false)) },
@@ -392,7 +392,7 @@ fn render_workspace(
           key="ws-toast",
           class="absolute bottom-5 right-5 z-40 max-w-[420px]",
           [
-            @UiNative.toast(
+            @UiKitComponents.toast(
               title=m.toast_title,
               body=m.toast_text,
               on_dismiss=fn() { (m.dispatch_ref.val)(ClearToast) },
