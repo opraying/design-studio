@@ -235,7 +235,12 @@ test "Signature Style pointer feedback: lift / press offsets and press scale rea
   let probe = fn(preset_id : String) {
     let hub = @UiNative.DeviceHub::new()
     let design_hub = @UiNative.DesignHub::new()
-    let comp = @StudioApp.studio_app_with(hub, design_hub~, preset_id~, tab=Gallery)
+    let comp = @StudioApp.studio_app_with(
+      hub,
+      design_hub~,
+      preset_id~,
+      tab=Gallery,
+    )
     let host = @UiNativeTesting.MockNativeHost::new()
     let root = @UiNativeReconciler.mount_root(
       host.host_ops(),
