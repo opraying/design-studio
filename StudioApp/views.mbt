@@ -377,7 +377,7 @@ fn render_workspace(
     workspace_children.push(
       @UiNative.dialog(
         dialog_content,
-        open=m.dialog_open_sig,
+        open=@Ui.Bind::signal(m.dialog_open_sig),
         on_close=fn(_) { (m.dispatch_ref.val)(GallerySetDialogOpen(false)) },
         testid="gallery-dialog",
         key="ws-dialog",

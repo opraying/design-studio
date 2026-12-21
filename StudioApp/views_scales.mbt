@@ -1219,9 +1219,10 @@ fn render_export_section(m : StudioModel) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] 
             ],
           ),
           @UiNative.text_area(
-            value=m.import_json_text,
+            value=@Ui.Bind::of(m.import_json_text, fn(v) {
+              (m.dispatch_ref.val)(SetImportJson(v))
+            }),
             placeholder="Paste studio JSON or a share URL…",
-            on_input=fn(v) { (m.dispatch_ref.val)(SetImportJson(v)) },
             testid="import-json-input",
             class="w-full h-[55.5px] px-3 py-2 rounded-lg bg-control text-foreground border border-border text-[11px] font-mono outline-none resize-y focus:ring-2 focus:ring-ring",
           ),
