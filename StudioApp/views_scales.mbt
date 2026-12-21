@@ -421,8 +421,7 @@ fn render_ramp_chart(
 }
 
 ///|
-fn[PProps] render_swatch_inspector(
-  ctx : @Ui.ViewCtx[PProps],
+fn render_swatch_inspector(
   dispatch_ref : Ref[(StudioMsg) -> Unit],
   hue_name : String,
   sw : @StudioCore.SwatchInfo,
@@ -479,22 +478,16 @@ fn[PProps] render_swatch_inspector(
             ]),
           ]),
           @UiNative.box(class="flex flex-row items-center gap-1.5 shrink-0", [
-            @UiKitComponents.button(
-              ctx,
-              "Copy HEX",
-              variant="primary",
-              size="sm",
-              on_press=fn(_) {
-                (dispatch_ref.val)(CopyText("Swatch HEX", sw.hex))
-              },
-            ),
-            @UiKitComponents.button(
-              ctx,
-              "Close",
-              variant="outline",
-              size="sm",
-              on_press=fn(_) { (dispatch_ref.val)(ClearSwatchInspector) },
-            ),
+            @UiKitComponents.button("Copy HEX", variant="primary", size="sm", on_press=fn(
+              _,
+            ) {
+              (dispatch_ref.val)(CopyText("Swatch HEX", sw.hex))
+            }),
+            @UiKitComponents.button("Close", variant="outline", size="sm", on_press=fn(
+              _,
+            ) {
+              (dispatch_ref.val)(ClearSwatchInspector)
+            }),
           ]),
         ],
       ),
@@ -865,10 +858,7 @@ fn render_live_component_preview(
 
 ///|
 /// Section 5: `#token-filter` + `#token-grid` (JS `renderTokens`).
-fn[PProps] render_tokens_section(
-  ctx : @Ui.ViewCtx[PProps],
-  m : StudioModel,
-) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
+fn render_tokens_section(m : StudioModel) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
   let q = m.token_filter.trim().to_lower()
   let surface_hex = m.snapshot.surface_hex
   let chips : Array[@Ui.ViewNode[StudioMsg, @Ui.NoEnv]] = []
@@ -922,7 +912,6 @@ fn[PProps] render_tokens_section(
             "5. Semantic Tokens", "All generated Tailwind v4 / shadcn tokens for the active mode, measured against the surface. Click any token to inspect.",
           ),
           @UiNative.input(
-            ctx,
             value=m.token_filter,
             placeholder="Filter tokens…",
             on_input=fn(v) { (m.dispatch_ref.val)(SetTokenFilter(v)) },
@@ -1031,10 +1020,7 @@ fn render_audit_section(m : StudioModel) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
 
 ///|
 /// Section 7: `#export` (HOLT one-click export, `#export-tabs`, `#css-out`, import).
-fn[PProps] render_export_section(
-  ctx : @Ui.ViewCtx[PProps],
-  m : StudioModel,
-) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
+fn render_export_section(m : StudioModel) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
   let slug = @StudioCore.slugify(m.config.name)
   let exports : Array[(String, String, String)] = [
     ("Tailwind v4 CSS", "tailwind.css", "css"),
@@ -1233,7 +1219,6 @@ fn[PProps] render_export_section(
             ],
           ),
           @UiNative.text_area(
-            ctx,
             value=m.import_json_text,
             placeholder="Paste studio JSON or a share URL…",
             on_input=fn(v) { (m.dispatch_ref.val)(SetImportJson(v)) },
@@ -1535,13 +1520,7 @@ fn render_scales_tab(
   match m.selected_swatch {
     Some((hue_name, sw)) =>
       section2_children.push(
-        render_swatch_inspector(
-          ctx,
-          m.dispatch_ref,
-          hue_name,
-          sw,
-          snap.surface_hex,
-        ),
+        render_swatch_inspector(m.dispatch_ref, hue_name, sw, snap.surface_hex),
       )
     None => ()
   }

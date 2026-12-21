@@ -130,8 +130,7 @@ fn sb_select_field(
 
 ///|
 /// Web `<input type="range">` (UA sheet: 16px tall, 2px margin, `accent-color: primary`).
-fn[PProps] sb_range(
-  ctx : @Ui.ViewCtx[PProps],
+fn sb_range(
   dispatch_ref : Ref[(StudioMsg) -> Unit],
   value : Double,
   min : Double,
@@ -145,7 +144,6 @@ fn[PProps] sb_range(
   let _ = step
   // The model value is bound (spec v11 §0.3): a change goes through update.
   @UiKitComponents.slider(
-    ctx,
     value?=on_change.map(fn(f) {
       @Ui.Bind::of(value, fn(v) { (dispatch_ref.val)(f(v)) })
     }),
@@ -991,7 +989,6 @@ fn render_sidebar_body(
             ),
           ]),
           sb_range(
-            ctx,
             m.dispatch_ref,
             cfg.contrast,
             0.0,
@@ -1095,15 +1092,7 @@ fn render_sidebar_body(
             } else {
               "\{sb_num(shown)}px"
             },
-            sb_range(
-              ctx,
-              m.dispatch_ref,
-              shown,
-              0.0,
-              40.0,
-              1.0,
-              "\{pair.1} radius",
-            ),
+            sb_range(m.dispatch_ref, shown, 0.0, 40.0, 1.0, "\{pair.1} radius"),
             ctl=true,
             auto=is_auto,
           ),
@@ -1116,7 +1105,6 @@ fn render_sidebar_body(
             label,
             "auto · \{sb_num(shape.border_width)}px",
             sb_range(
-              ctx,
               m.dispatch_ref,
               shape.border_width,
               0.0,
@@ -1134,7 +1122,6 @@ fn render_sidebar_body(
           "Spacing unit",
           "\{sb_num(shape.spacing_unit)}px",
           sb_range(
-            ctx,
             m.dispatch_ref,
             shape.spacing_unit,
             2.0,
@@ -1167,7 +1154,6 @@ fn render_sidebar_body(
           "Radius scale",
           "×\{sb_fixed(shape.radius_scale, 2)}",
           sb_range(
-            ctx,
             m.dispatch_ref,
             shape.radius_scale,
             0.0,
@@ -1196,7 +1182,6 @@ fn render_sidebar_body(
           "Default",
           "\{sb_num(shape.border_width)}px",
           sb_range(
-            ctx,
             m.dispatch_ref,
             shape.border_width,
             0.0,
@@ -1211,7 +1196,6 @@ fn render_sidebar_body(
           "Shadow strength",
           "×\{sb_fixed(shape.shadow_strength, 1)}",
           sb_range(
-            ctx,
             m.dispatch_ref,
             shape.shadow_strength,
             0.0,
@@ -1250,22 +1234,13 @@ fn render_sidebar_body(
           sb_slider_row(
             "Edge depth",
             "\{sb_num(shape.depth)}px",
-            sb_range(
-              ctx,
-              m.dispatch_ref,
-              shape.depth,
-              0.0,
-              12.0,
-              1.0,
-              "Edge depth",
-            ),
+            sb_range(m.dispatch_ref, shape.depth, 0.0, 12.0, 1.0, "Edge depth"),
             ctl=true,
           ),
           sb_slider_row(
             "Texture strength",
             "×\{sb_fixed(shape.texture_strength, 1)}",
             sb_range(
-              ctx,
               m.dispatch_ref,
               shape.texture_strength,
               0.0,
@@ -1325,7 +1300,6 @@ fn render_sidebar_body(
             "Size scale",
             "×\{sb_fixed(cfg.type_scale, 2)}",
             sb_range(
-              ctx,
               m.dispatch_ref,
               cfg.type_scale,
               0.75,
@@ -1340,7 +1314,6 @@ fn render_sidebar_body(
             "Line-height scale",
             "×\{sb_fixed(cfg.type_leading, 2)}",
             sb_range(
-              ctx,
               m.dispatch_ref,
               cfg.type_leading,
               0.8,
@@ -1385,16 +1358,11 @@ fn render_sidebar_body(
               "duration-\{k}"
             },
             "\{sb_num(v)}ms",
-            sb_range(
-              ctx,
-              m.dispatch_ref,
-              v,
-              0.0,
-              1000.0,
-              10.0,
-              "duration-\{k}",
-              on_change=fn(x) { SetDuration(k, x) },
-            ),
+            sb_range(m.dispatch_ref, v, 0.0, 1000.0, 10.0, "duration-\{k}", on_change=fn(
+              x,
+            ) {
+              SetDuration(k, x)
+            }),
             ctl=true,
           ),
         )
@@ -1438,22 +1406,17 @@ fn render_sidebar_body(
           sb_slider_row(
             "Stiffness",
             sb_num(sp_k),
-            sb_range(
-              ctx,
-              m.dispatch_ref,
-              sp_k,
-              20.0,
-              1000.0,
-              1.0,
-              "Stiffness",
-              on_change=fn(v) { SetSpringParam(0, v) },
-            ),
+            sb_range(m.dispatch_ref, sp_k, 20.0, 1000.0, 1.0, "Stiffness", on_change=fn(
+              v,
+            ) {
+              SetSpringParam(0, v)
+            }),
             ctl=true,
           ),
           sb_slider_row(
             "Damping",
             sb_num(sp_d),
-            sb_range(ctx, m.dispatch_ref, sp_d, 1.0, 80.0, 0.5, "Damping", on_change=fn(
+            sb_range(m.dispatch_ref, sp_d, 1.0, 80.0, 0.5, "Damping", on_change=fn(
               v,
             ) {
               SetSpringParam(1, v)
@@ -1463,7 +1426,7 @@ fn render_sidebar_body(
           sb_slider_row(
             "Mass",
             sb_num(sp_m),
-            sb_range(ctx, m.dispatch_ref, sp_m, 0.2, 5.0, 0.1, "Mass", on_change=fn(
+            sb_range(m.dispatch_ref, sp_m, 0.2, 5.0, 0.1, "Mass", on_change=fn(
               v,
             ) {
               SetSpringParam(2, v)
@@ -1537,7 +1500,6 @@ fn render_sidebar_body(
               ),
             ]),
             sb_range(
-              ctx,
               m.dispatch_ref,
               cfg.cvd_severity * 100.0,
               0.0,

@@ -140,8 +140,7 @@ fn gal_chip(text : String) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
 
 ///|
 /// Gallery button backed directly by `@UiKitComponents.button`.
-fn[PProps] gal_btn(
-  ctx : @Ui.ViewCtx[PProps],
+fn gal_btn(
   dispatch_ref : Ref[(StudioMsg) -> Unit],
   text : String,
   tone~ : String = "primary",
@@ -151,7 +150,6 @@ fn[PProps] gal_btn(
   testid? : String,
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
   @UiKitComponents.button(
-    ctx,
     text,
     variant=tone,
     size~,
@@ -163,23 +161,21 @@ fn[PProps] gal_btn(
 
 ///|
 /// Gallery solid badge backed directly by `@UiNative.badge`.
-fn[PProps] gal_badge(
-  ctx : @Ui.ViewCtx[PProps],
+fn gal_badge(
   text : String,
   tone : String,
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
-  @UiNative.badge(ctx, label=text, tone~)
+  @UiNative.badge(label=text, tone~)
 }
 
 ///|
 /// Gallery soft status pill with leading dot backed directly by `@UiNative.badge`.
-fn[PProps] gal_status(
-  ctx : @Ui.ViewCtx[PProps],
+fn gal_status(
   text : String,
   tone : String,
   extra~ : String = "",
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
-  @UiNative.badge(ctx, label=text, tone="\{tone}-soft", dot=true, class=extra)
+  @UiNative.badge(label=text, tone="\{tone}-soft", dot=true, class=extra)
 }
 
 ///|
@@ -284,7 +280,7 @@ fn gal_switch_row(
 ///|
 /// Web lines 651-678: overview / hero card.
 fn[PProps] gal_hero(
-  ctx : @Ui.ViewCtx[PProps],
+  _ : @Ui.ViewCtx[PProps],
   m : StudioModel,
   ds : @TailwindTokens.DesignSystemSpec,
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
@@ -430,9 +426,8 @@ fn[PProps] gal_hero(
         ]),
         @UiNative.box(class="flex flex-row flex-wrap gap-2", chips),
         @UiNative.box(class="flex flex-row flex-wrap gap-2 pt-1", [
-          gal_btn(ctx, m.dispatch_ref, "Export to HOLT", on_press=JumpToExport),
+          gal_btn(m.dispatch_ref, "Export to HOLT", on_press=JumpToExport),
           gal_btn(
-            ctx,
             m.dispatch_ref,
             "Open Spring Lab",
             tone="secondary",
@@ -484,7 +479,7 @@ fn[PProps] gal_hero(
 ///|
 /// Web lines 682-734: Buttons & Badges.
 fn[PProps] gal_buttons(
-  ctx : @Ui.ViewCtx[PProps],
+  _ : @Ui.ViewCtx[PProps],
   dispatch_ref : Ref[(StudioMsg) -> Unit],
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
   let d = "text-sm text-muted-foreground"
@@ -505,35 +500,30 @@ fn[PProps] gal_buttons(
     @UiNative.box(class="flex flex-col gap-4", [
       @UiNative.box(class="flex flex-row flex-wrap items-center gap-2.5", [
         gal_btn(
-          ctx,
           dispatch_ref,
           "Primary",
           on_press=GalleryShowToast("Primary", "Primary action triggered"),
           testid="gallery-primary-btn",
         ),
         gal_btn(
-          ctx,
           dispatch_ref,
           "Secondary",
           tone="secondary",
           on_press=GalleryShowToast("Secondary", "Secondary action triggered"),
         ),
         gal_btn(
-          ctx,
           dispatch_ref,
           "Outline",
           tone="outline",
           on_press=GalleryShowToast("Outline", "Outline action triggered"),
         ),
         gal_btn(
-          ctx,
           dispatch_ref,
           "Ghost",
           tone="ghost",
           on_press=GalleryShowToast("Ghost", "Ghost action triggered"),
         ),
         gal_btn(
-          ctx,
           dispatch_ref,
           "Delete",
           tone="destructive",
@@ -542,7 +532,6 @@ fn[PProps] gal_buttons(
       ]),
       @UiNative.box(class="flex flex-row flex-wrap items-center gap-2.5", [
         gal_btn(
-          ctx,
           dispatch_ref,
           "✓ Approve",
           tone="success",
@@ -551,22 +540,19 @@ fn[PProps] gal_buttons(
           ),
         ),
         gal_btn(
-          ctx,
           dispatch_ref,
           "Review",
           tone="warning",
           on_press=GalleryShowToast("Review", "Queued for accessibility review"),
         ),
         gal_btn(
-          ctx,
           dispatch_ref,
           "Details",
           tone="info",
           on_press=GalleryShowToast("Details", "Inspecting token details"),
         ),
-        gal_btn(ctx, dispatch_ref, "Disabled", tone="outline", disabled=true),
+        gal_btn(dispatch_ref, "Disabled", tone="outline", disabled=true),
         gal_btn(
-          ctx,
           dispatch_ref,
           "Deploy",
           on_press=GalleryShowToast(
@@ -576,27 +562,23 @@ fn[PProps] gal_buttons(
       ]),
       @UiNative.box(class="flex flex-row flex-wrap items-center gap-2.5", [
         gal_btn(
-          ctx,
           dispatch_ref,
           "Small",
           size="sm",
           on_press=GalleryShowToast("Small", "Small button pressed"),
         ),
         gal_btn(
-          ctx,
           dispatch_ref,
           "Medium",
           on_press=GalleryShowToast("Medium", "Medium button pressed"),
         ),
         gal_btn(
-          ctx,
           dispatch_ref,
           "Large",
           size="lg",
           on_press=GalleryShowToast("Large", "Large button pressed"),
         ),
         gal_btn(
-          ctx,
           dispatch_ref,
           "＋",
           tone="secondary",
@@ -604,7 +586,6 @@ fn[PProps] gal_buttons(
           on_press=GalleryShowToast("Add", "Icon add button pressed"),
         ),
         gal_btn(
-          ctx,
           dispatch_ref,
           "⋯",
           tone="ghost",
@@ -617,19 +598,19 @@ fn[PProps] gal_buttons(
     @UiNative.box(class="flex flex-col gap-3", [
       gal_t("Badges & status", gal_caption_cls),
       @UiNative.box(class="flex flex-row flex-wrap items-center gap-2", [
-        gal_badge(ctx, "Primary", "primary"),
-        gal_badge(ctx, "Success", "success"),
-        gal_badge(ctx, "Warning", "warning"),
-        gal_badge(ctx, "Danger", "destructive"),
-        gal_badge(ctx, "Info", "info"),
-        gal_badge(ctx, "Neutral", "neutral"),
+        gal_badge("Primary", "primary"),
+        gal_badge("Success", "success"),
+        gal_badge("Warning", "warning"),
+        gal_badge("Danger", "destructive"),
+        gal_badge("Info", "info"),
+        gal_badge("Neutral", "neutral"),
       ]),
       @UiNative.box(class="flex flex-row flex-wrap items-center gap-2", [
-        gal_status(ctx, "Healthy", "success"),
-        gal_status(ctx, "Degraded", "warning"),
-        gal_status(ctx, "Down", "destructive"),
-        gal_status(ctx, "Syncing", "info"),
-        @UiNative.kbd(ctx, text="⌘K", class="px-1.5"),
+        gal_status("Healthy", "success"),
+        gal_status("Degraded", "warning"),
+        gal_status("Down", "destructive"),
+        gal_status("Syncing", "info"),
+        @UiNative.kbd(text="⌘K", class="px-1.5"),
       ]),
     ]),
   ])
@@ -895,8 +876,7 @@ fn gal_forms_switches(
 }
 
 ///|
-fn[PProps] gal_forms_slider(
-  ctx : @Ui.ViewCtx[PProps],
+fn gal_forms_slider(
   dispatch_ref : Ref[(StudioMsg) -> Unit],
   slider : Double,
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
@@ -915,7 +895,6 @@ fn[PProps] gal_forms_slider(
           ),
         ]),
         @UiKitComponents.slider(
-          ctx,
           value=@Ui.Bind::of(slider, fn(v) {
             (dispatch_ref.val)(GallerySetSlider(v))
           }),
@@ -1362,7 +1341,7 @@ fn gal_shape(
 /// Web lines 927-1010: Motion & Spring Lab (static: the "bouncy" spring is selected,
 /// tracks and stage rest in their initial state).
 fn[PProps] gal_motion(
-  ctx : @Ui.ViewCtx[PProps],
+  _ : @Ui.ViewCtx[PProps],
   dispatch_ref : Ref[(StudioMsg) -> Unit],
   ds : @TailwindTokens.DesignSystemSpec,
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
@@ -1536,7 +1515,6 @@ fn[PProps] gal_motion(
             [
               gal_t("Durations", gal_caption_cls),
               gal_btn(
-                ctx,
                 dispatch_ref,
                 "▶ Play",
                 tone="secondary",
@@ -1647,7 +1625,6 @@ fn[PProps] gal_motion(
                     "text-xs font-mono text-muted-foreground",
                   ),
                   gal_btn(
-                    ctx,
                     dispatch_ref,
                     "Toggle",
                     size="sm",
@@ -1910,7 +1887,7 @@ fn gal_navigation(m : StudioModel) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
 ///|
 /// Web lines 1090-1180: Overlays & Feedback (popover / menu / tooltip rest closed).
 fn[PProps] gal_overlays(
-  ctx : @Ui.ViewCtx[PProps],
+  _ : @Ui.ViewCtx[PProps],
   m : StudioModel,
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
   let d = "text-sm text-muted-foreground"
@@ -1976,7 +1953,6 @@ fn[PProps] gal_overlays(
     @UiNative.box(class="flex flex-row flex-wrap items-center gap-2.5", [
       @UiNative.box(class="relative", [
         gal_btn(
-          ctx,
           m.dispatch_ref,
           "Popover",
           tone="secondary",
@@ -1987,7 +1963,6 @@ fn[PProps] gal_overlays(
       ]),
       @UiNative.box(class="relative", [
         gal_btn(
-          ctx,
           m.dispatch_ref,
           "Menu ▾",
           tone="secondary",
@@ -1996,7 +1971,6 @@ fn[PProps] gal_overlays(
       ]),
       @UiNative.box(class="relative inline-flex flex-row", [
         gal_btn(
-          ctx,
           m.dispatch_ref,
           "Tooltip",
           tone="outline",
@@ -2006,7 +1980,6 @@ fn[PProps] gal_overlays(
         ),
       ]),
       gal_btn(
-        ctx,
         m.dispatch_ref,
         "Open dialog",
         on_press=GallerySetDialogOpen(true),
@@ -2016,7 +1989,6 @@ fn[PProps] gal_overlays(
     @UiNative.box(class="flex flex-row flex-wrap items-center gap-2.5", [
       gal_t("Toasts", gal_caption_cls),
       gal_btn(
-        ctx,
         m.dispatch_ref,
         "Success",
         tone="success",
@@ -2024,7 +1996,6 @@ fn[PProps] gal_overlays(
         on_press=GalleryShowToast("Success", "Theme exported to HOLT"),
       ),
       gal_btn(
-        ctx,
         m.dispatch_ref,
         "Error",
         tone="destructive",
@@ -2034,7 +2005,6 @@ fn[PProps] gal_overlays(
         ),
       ),
       gal_btn(
-        ctx,
         m.dispatch_ref,
         "Info",
         tone="info",
@@ -2051,7 +2021,6 @@ fn[PProps] gal_overlays(
             "font-mono text-xs text-muted-foreground tabular-nums",
           ),
           gal_btn(
-            ctx,
             m.dispatch_ref,
             "Simulate",
             tone="ghost",
@@ -2080,7 +2049,6 @@ fn[PProps] gal_overlays(
         ]),
       ]),
       gal_btn(
-        ctx,
         m.dispatch_ref,
         "Restore alerts",
         tone="ghost",
@@ -2094,7 +2062,7 @@ fn[PProps] gal_overlays(
 ///|
 /// Web lines 1184-1218: the three hover-lift cards.
 fn[PProps] gal_cards(
-  ctx : @Ui.ViewCtx[PProps],
+  _ : @Ui.ViewCtx[PProps],
   dispatch_ref : Ref[(StudioMsg) -> Unit],
   narrow~ : Bool = false,
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
@@ -2150,7 +2118,6 @@ fn[PProps] gal_cards(
       ]),
       @UiNative.box(class="w-full mt-auto flex flex-col", [
         gal_btn(
-          ctx,
           dispatch_ref,
           "Start 14-day trial →",
           on_press=GalleryShowToast("Trial", "Started 14-day Pro trial"),
@@ -2195,7 +2162,6 @@ fn[PProps] gal_cards(
             avatar("+4", "bg-raised text-foreground", "text-foreground"),
           ]),
           gal_btn(
-            ctx,
             dispatch_ref,
             "Message",
             tone="secondary",
@@ -2240,7 +2206,7 @@ fn[PProps] gal_cards(
 /// invoices sorted by issue date (descending); the second tuple field is the
 /// selection key stored in the model (legacy ids kept for `invoice-row-*` testids).
 fn[PProps] gal_table(
-  ctx : @Ui.ViewCtx[PProps],
+  _ : @Ui.ViewCtx[PProps],
   m : StudioModel,
 ) -> @Ui.ViewNode[StudioMsg, @Ui.NoEnv] {
   let d = "text-sm text-muted-foreground"
@@ -2349,9 +2315,7 @@ fn[PProps] gal_table(
       @UiNative.box(class=td, [gal_t(customer, "text-sm truncate")]),
     ]
     if !narrow {
-      row_cells.push(
-        @UiNative.box(class=td, [gal_status(ctx, status_label, tone)]),
-      )
+      row_cells.push(@UiNative.box(class=td, [gal_status(status_label, tone)]))
       row_cells.push(
         @UiNative.box(class=td, [gal_t(date, "text-sm text-muted-foreground")]),
       )
@@ -2408,7 +2372,6 @@ fn[PProps] gal_table(
             testid="gallery-table-filter",
           ),
           gal_btn(
-            ctx,
             m.dispatch_ref,
             "Export CSV",
             on_press=GalleryShowToast("Success", "Exported 6 invoices"),

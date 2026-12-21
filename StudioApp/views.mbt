@@ -361,24 +361,21 @@ fn render_workspace(
           class="text-xs text-muted-foreground",
         ),
         @UiNative.box(class="flex flex-row justify-end gap-2 pt-2", [
-          @UiKitComponents.button(ctx, "Cancel", variant="outline", size="sm", on_press=fn(
+          @UiKitComponents.button("Cancel", variant="outline", size="sm", on_press=fn(
             _,
           ) {
             (m.dispatch_ref.val)(GallerySetDialogOpen(false))
           }),
-          @UiKitComponents.button(
-            ctx,
-            "Confirm",
-            variant="primary",
-            size="sm",
-            on_press=fn(_) { (m.dispatch_ref.val)(GallerySetDialogOpen(false)) },
-          ),
+          @UiKitComponents.button("Confirm", variant="primary", size="sm", on_press=fn(
+            _,
+          ) {
+            (m.dispatch_ref.val)(GallerySetDialogOpen(false))
+          }),
         ]),
       ],
     )
     workspace_children.push(
       @UiNative.dialog(
-        ctx,
         dialog_content,
         open=m.dialog_open_sig,
         on_close=fn(_) { (m.dispatch_ref.val)(GallerySetDialogOpen(false)) },
@@ -396,7 +393,6 @@ fn render_workspace(
           class="absolute bottom-5 right-5 z-40 max-w-[420px]",
           [
             @UiNative.toast(
-              ctx,
               title=m.toast_title,
               body=m.toast_text,
               on_dismiss=fn() { (m.dispatch_ref.val)(ClearToast) },

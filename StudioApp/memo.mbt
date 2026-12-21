@@ -362,7 +362,7 @@ let scales_tokens_comp : @Ui.UiEmitComp[
     physical_equal(a.model.snapshot, b.model.snapshot) &&
     a.model.token_filter == b.model.token_filter
   },
-  fn(ctx, p) { render_tokens_section(ctx, p.model) },
+  fn(_, p) { render_tokens_section(p.model) },
 )
 
 ///|
@@ -403,7 +403,7 @@ let scales_export_comp : @Ui.UiEmitComp[
     a.model.export_format == b.model.export_format &&
     a.model.import_json_text == b.model.import_json_text
   },
-  fn(ctx, p) { render_export_section(ctx, p.model) },
+  fn(_, p) { render_export_section(p.model) },
 )
 
 ///|
@@ -595,7 +595,7 @@ let gal_forms_slider_comp : @Ui.UiEmitComp[
 ] = memo_section(
   "GalFormsSlider",
   fn(a, b) { physical_equal(a.snapshot, b.snapshot) && a.slider == b.slider },
-  fn(ctx, p) { gal_forms_slider(ctx, p.dispatch_ref, p.slider) },
+  fn(_, p) { gal_forms_slider(p.dispatch_ref, p.slider) },
 )
 
 ///|
