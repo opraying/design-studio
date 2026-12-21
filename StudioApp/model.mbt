@@ -209,8 +209,16 @@ fn StudioModel::with_config(
   let t0 = (studio_clock.val)()
   let snapshot = @StudioCore.compute_snapshot(cfg)
   let compute_ms = (studio_clock.val)() - t0
-  design_hub.set_scoped_design_system("preview", snapshot.design, dark=cfg.is_dark)
-  design_hub.set_scoped_design_system("chrome", snapshot.chrome_design, dark=cfg.is_dark)
+  design_hub.set_scoped_design_system(
+    "preview",
+    snapshot.design,
+    dark=cfg.is_dark,
+  )
+  design_hub.set_scoped_design_system(
+    "chrome",
+    snapshot.chrome_design,
+    dark=cfg.is_dark,
+  )
   self.skin_rev.val += 1
   let rev = self.skin_rev.val
   match self.preview_env_ref.env() {
@@ -398,7 +406,11 @@ pub fn studio_app_with(
       let compute_ms = (studio_clock.val)() - t0
       dh.set_design_system(snapshot.chrome_design)
       dh.set_scoped_design_system("preview", snapshot.design, dark=cfg.is_dark)
-      dh.set_scoped_design_system("chrome", snapshot.chrome_design, dark=cfg.is_dark)
+      dh.set_scoped_design_system(
+        "chrome",
+        snapshot.chrome_design,
+        dark=cfg.is_dark,
+      )
       let skin_rev : Ref[Int32] = Ref(1)
       let preview_env = @UiKitComponents.catalog_env(
         make_studio_skin(snapshot.design, skin_rev.val),
@@ -632,16 +644,12 @@ pub fn studio_app_with(
         PinPaletteSlot(slot, hex) => {
           let next_pinned = m.config.pinned_slots.copy()
           next_pinned[slot] = hex
-          ctx.set(
-            m.with_config({ ..m.config, pinned_slots: next_pinned, }, dh),
-          )
+          ctx.set(m.with_config({ ..m.config, pinned_slots: next_pinned, }, dh))
         }
         UnpinPaletteSlot(slot) => {
           let next_pinned = m.config.pinned_slots.copy()
           next_pinned.remove(slot)
-          ctx.set(
-            m.with_config({ ..m.config, pinned_slots: next_pinned, }, dh),
-          )
+          ctx.set(m.with_config({ ..m.config, pinned_slots: next_pinned, }, dh))
         }
         UnpinAllSlots =>
           ctx.set(m.with_config({ ..m.config, pinned_slots: Map([]), }, dh))
